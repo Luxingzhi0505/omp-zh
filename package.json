@@ -1,0 +1,14 @@
+{
+  "name": "omp-slash-zh",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Runtime Simplified Chinese localization for oh-my-pi (omp) 19.4: slash menu, settings panel, Tern native view.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.6"
+  },
+  "scripts": {
+    "test": "node tests/slash-zh.test.mjs"
+  }
+}

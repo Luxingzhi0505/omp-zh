@@ -1,0 +1,4 @@
+node_modules/
+*.misses.txt
+.DS_Store
+Thumbs.db
