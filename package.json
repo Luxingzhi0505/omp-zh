@@ -5,6 +5,10 @@
   "description": "Runtime Simplified Chinese localization for oh-my-pi (omp) 19.4: slash menu, settings panel, Tern native view.",
   "license": "MIT",
   "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Luxingzhi0505/omp-slash-zh.git"
+  },
   "engines": {
     "node": ">=22.6"
   },
