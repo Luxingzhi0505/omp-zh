@@ -9,7 +9,10 @@ New-Item -ItemType Directory -Force -Path $dest | Out-Null
 $files = @(
     "omp-slash-zh.ts",
     "omp-slash-zh.settings.json",
-    "omp-slash-zh.settings-extra.json"
+    "omp-slash-zh.settings-extra.json",
+    "omp-slash-zh.models.json",
+    "omp-slash-zh.agents.json",
+    "omp-slash-zh.agent-activity.json"
 )
 
 foreach ($file in $files) {

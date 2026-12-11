@@ -1,8 +1,8 @@
 # omp-slash-zh
 
-**oh-my-pi（omp）19.4 的运行时简体中文扩展**：汉化 `/` 命令菜单、OMP 设置面板，并兼容 Tern 原生 agent 视图。
+**oh-my-pi（omp）19.4 的运行时简体中文扩展**：汉化 `/` 命令菜单、OMP 设置，以及 Tern 原生模型和智能体面板。
 
-不需要 fork，不需要重新编译 omp；把两个字典和扩展文件放进 `~/.omp/agent/extensions/`，重启 omp 即可。
+不需要 fork 或重新编译 omp。安装扩展及词表后，重启 omp 或 Tern 会话即可。
 
 ## 覆盖范围
 
@@ -11,7 +11,8 @@
 | `/` 命令菜单描述 | ✅ | 252 条命令 + 动态状态（`Plan: off`、`Loop: on (...)` 等）+ `(bundled)` 来源后缀 |
 | OMP 设置面板 | ✅ | 2696 条设置文案（标签、分组、说明、选项），含 `${...}` 动态模板 |
 | 终端斜杠补全 | ✅ | 只改显示字段，`value` / `label` / 执行逻辑不动 |
-| Tern 原生聊天视图 | ✅ 部分 | 斜杠菜单与设置面板走 omp 的 TSP 管线，可生效；Tern 自绘的聊天卡片/状态栏不在本扩展范围 |
+| Tern 原生命令面板 | ✅ | 模型中心、智能体管理、当前会话的子智能体与活动；保留模型 ID、智能体名称和提示词原文 |
+| Tern 自绘界面 | 不覆盖 | Tern 自己提供的按钮、聊天卡片和状态栏不在本扩展范围 |
 | 模型提示词、工具描述 | ❌ 有意不翻 | 避免影响 agent 行为和 prompt cache |
 
 ## 安装
@@ -24,6 +25,9 @@
 extensions/omp-slash-zh.ts
 extensions/omp-slash-zh.settings.json
 extensions/omp-slash-zh.settings-extra.json
+extensions/omp-slash-zh.models.json
+extensions/omp-slash-zh.agents.json
+extensions/omp-slash-zh.agent-activity.json
 ```
 
 Windows：
@@ -69,7 +73,7 @@ macOS / Linux / Git Bash：
 ## 工作原理
 
 - `ctx.ui.addAutocompleteProvider(factory)`：包住内置补全 provider，只替换展示用的 `description` / `nativeDetail` / `state` / `hint`。
-- `@oh-my-pi/pi-tui/native/reconcile`：在 `prefs` 节点进入 Tern 原生设置视图前翻译文本字段。
+- `@oh-my-pi/pi-tui/native/reconcile`：在设置、模型和智能体面板发送给 Tern 之前翻译显示字段。
 - `@oh-my-pi/pi-tui/term/paint`：终端设置面板的 `prefs` painter 临时替换 props 渲染。
 - 未命中时回退英文，并写入 `*.misses.txt`，不会阻断功能。
 
@@ -88,6 +92,9 @@ macOS / Linux / Git Bash：
 omp-slash-zh.ts
 omp-slash-zh.settings.json
 omp-slash-zh.settings-extra.json
+omp-slash-zh.models.json
+omp-slash-zh.agents.json
+omp-slash-zh.agent-activity.json
 ```
 
 以及生成的 `omp-slash-zh.misses.txt`、`omp-slash-zh.settings-misses.txt`。

@@ -826,6 +826,313 @@ function translateSettingsNode(node: unknown, translate: (text: string) => strin
 	return node;
 }
 
+type NativePanel = "models" | "agents" | "agent-activity";
+type NativeProps = Record<string, unknown>;
+type NativeNode = { kind?: string; props?: () => unknown; key?: () => string | undefined };
+type ResolveNativeNode = (id: string) => readonly NativeNode[] | null | undefined;
+
+const panelLookups = new Map<NativePanel, (text: string) => string>();
+
+function panelLookup(panel: NativePanel): (text: string) => string {
+	const cached = panelLookups.get(panel);
+	if (cached) return cached;
+	const exact = new Map<string, string>();
+	const templates: SettingsTemplate[] = [];
+	try {
+		const path = join(dirname(fileURLToPath(import.meta.url)), `omp-slash-zh.${panel}.json`);
+		for (const [source, target] of Object.entries(JSON.parse(readFileSync(path, "utf-8")))) {
+			if (typeof target !== "string") continue;
+			const names: string[] = [];
+			const pattern = source.split(/(\$\{[^}]+\})/).map(part => {
+				if (part.startsWith("${") && part.endsWith("}")) {
+					names.push(part.slice(2, -1));
+					return "(.*?)";
+				}
+				return part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+			}).join("");
+			if (names.length > 0) templates.push({ re: new RegExp(`^${pattern}$`, "s"), names, to: target });
+			else exact.set(source, target);
+		}
+	} catch {
+		// 旧安装缺少面板词表时保留原文。
+	}
+	const translate = (text: string): string => {
+		const hit = exact.get(text);
+		if (hit !== undefined) return hit;
+		for (const { re, names, to } of templates) {
+			const match = re.exec(text);
+			if (match) return to.replace(/\$\{([^}]+)\}/g, (token, name) => {
+				const index = names.indexOf(name);
+				return index < 0 ? token : match[index + 1];
+			});
+		}
+		return text;
+	};
+	panelLookups.set(panel, translate);
+	return translate;
+}
+
+function nativeProps(value: unknown): NativeProps | undefined {
+	return typeof value === "object" && value !== null && !Array.isArray(value) ? value as NativeProps : undefined;
+}
+
+function identifyPanel(kind: unknown, props: NativeProps | undefined): NativePanel | undefined {
+	if (!props) return;
+	if (kind === "card" && props.role === "omp.hub.agents") return "agents";
+	if (kind === "overlay" && props.role === "omp.provider-icon") return "models";
+	if (kind !== "picker") return;
+	if (
+		props.noun === "roles" || (props.noun === "models" && (props.title === "Models" || props.anchor === "composer")) ||
+		(props.title === "Choose a picture" && props.placeholder === "Type or drop a path…")
+	) return "models";
+	if (props.noun === "events") return "agent-activity";
+	if (props.title !== "Agents" && props.noun !== "agents") return;
+	if (props.placeholder === "Search agents…") return "agents";
+	if (props.placeholder === "Filter agents…" || props.placeholder === "Search activity…") return "agent-activity";
+}
+
+function containsAgentText(kind: unknown, key: unknown, props?: NativeProps): boolean {
+	if (kind !== "section" && kind !== "card") return false;
+	const head = props?.head;
+	return key === "prompt" || props?.role === "omp.agents.prompt" ||
+		(Array.isArray(head) && head.some(span => nativeProps(span)?.t === "whenToUse"));
+}
+
+const PANEL_TEXT_FIELDS: Record<string, true> = {
+	title: true, subtitle: true, noun: true, placeholder: true, label: true, detail: true, description: true,
+	hint: true, warning: true, head: true, sub: true, group: true, aria: true, empty: true, message: true,
+	disabled: true, text: true, t: true, k: true, v: true, xLabel: true, yLabel: true,
+};
+/** 可能夹着模型、路径、密钥等标识的整段事实：只译其中的界面词。 */
+const PANEL_VALUE_PARTS: Record<string, true> = {
+	detail: true, v: true, description: true, hint: true, warning: true, disabled: true,
+	subtitle: true, message: true, empty: true,
+};
+/** 纯枚举值；其余单个单词视为名称，不按词表替换。 */
+const PANEL_VALUE_LABELS: Record<string, true> = {
+	yes: true, no: true, free: true, auto: true, on: true, off: true, custom: true, unassigned: true,
+	optional: true, required: true, enabled: true, disabled: true, running: true, done: true,
+	parked: true, aborted: true, killed: true, pending: true, error: true, "read-only": true,
+};
+const PROSE_WORDS = /(?:^|\s)(?:yes|no|free|auto|on|off|custom|unassigned|optional|required|enabled|disabled|running|done|parked|aborted|killed|pending|error|read-only)(?:\s|$)/i;
+const PANEL_CONTAINERS: Record<string, true> = {
+	actions: true, badges: true, chips: true, columns: true, facts: true, items: true, itemsAdd: true,
+	level: true, order: true, scopes: true, spans: true, steps: true, strip: true, tabs: true,
+};
+
+function mapPanelArray(values: unknown[], map: (value: unknown) => unknown): unknown[] {
+	let changed: unknown[] | undefined;
+	for (let i = 0; i < values.length; i++) {
+		const value = map(values[i]);
+		if (value !== values[i]) (changed ??= values.slice())[i] = value;
+	}
+	return changed ?? values;
+}
+
+function translateAgentDescription(text: string, translate: (text: string) => string): string {
+	// 描述只按全文匹配，不把自定义描述里的词逐个替换。
+	const source = `agent-description:${text.trim().replace(/\s+/g, " ")}`;
+	const localized = translate(source);
+	return localized === source ? text : localized;
+}
+
+function translatePanelProps(
+	props: NativeProps,
+	translate: (text: string) => string,
+	kind?: string,
+	key?: string,
+	parentField?: string,
+	panel?: NativePanel,
+	itemId?: string,
+): NativeProps {
+	const protectedText = kind === "code" || kind === "input" || kind === "editor" ||
+		key === "description" || props.role === "omp.hub.title" ||
+		(kind === "md" && panel === "models") || props.role === "omp.picker.prompt" ||
+		(props.role === "omp.picker.title" && !props.s &&
+			key !== "frontier-head" && !(panel === "models" && key === "newRole")) ||
+		(typeof props.s === "string" && /(?:^|\s)(?:mono|path)(?:\s|$)/.test(props.s));
+	const pickerItem = parentField === "items" || parentField === "itemsAdd";
+	const valueItem = pickerItem || parentField === "list-items";
+	const agentPreview = panel === "agents" && ((kind === "md" && key === "description") ||
+		(kind === "text" && (key === "description" || props.lines === 2)));
+	const agentRow = panel === "agents" && pickerItem && itemId?.startsWith("agent:");
+	let out: NativeProps | undefined;
+	for (const [field, value] of Object.entries(props)) {
+		if (field === "note") continue;
+		let localized: unknown = value;
+		if (pickerItem && field === "title") continue;
+		// Thinking 也是界面列名，只在角色条目和角色详情中保留英文。
+		if (panel === "models" && value === "Thinking" && (
+			(pickerItem && field === "detail") ||
+			(field === "v" && (props.k === "Role" ||
+				(Array.isArray(props.k) && props.k.some(span => nativeProps(span)?.t === "Role"))))
+		)) continue;
+		if ((agentRow && field === "detail") || (agentPreview && field === "text")) {
+			if (typeof value === "string") localized = translateAgentDescription(value, translate);
+		} else if (agentPreview && field === "spans" && Array.isArray(value)) {
+			localized = mapPanelArray(value, span => {
+				const data = nativeProps(span);
+				if (typeof data?.t !== "string") return span;
+				const t = translateAgentDescription(data.t, translate);
+				return t === data.t ? span : { ...data, t };
+			});
+		} else if (PANEL_TEXT_FIELDS[field] === true) {
+			if (protectedText && (field === "text" || field === "t")) continue;
+			if (kind === "section" && panel === "agents" && key === "detail" && field === "head") continue;
+			if (field === "v" && (props.k === "Task" || props.k === "File" ||
+				(Array.isArray(props.k) && props.k.some(span => nativeProps(span)?.t === "Identifier")))) continue;
+			const parts = typeof value === "string" && props.role !== "omp.hub.activity.row"
+				? translatePanelParts(value, translate) : value;
+			if (field === "t" && props.s === "strong" && (PANEL_VALUE_LABELS[value] !== true || parts === value)) continue;
+			if (field === "label" && valueItem && (props.mono === true || Array.isArray(value) ||
+				parentField === "list-items" ||
+				(itemId !== "new" && itemId !== "newRole" && itemId !== "newFallback"))) continue;
+			if (field === "detail" && valueItem &&
+				(panel === "agent-activity" ||
+					(props.mono === true && !(typeof props.id === "string" && /^(?:chain|fallback):/.test(props.id))))) continue;
+			if (parentField === "order" && field === "group") continue;
+			if (parentField === "actions" && panel === "agent-activity" && props.id === "agents" &&
+				field === "label" && value !== "All agents" && value !== "Selected agent" &&
+				!(typeof value === "string" && value.endsWith(" subtree"))) continue;
+			if (parentField === "strip" && panel === "agents" && field === "label" &&
+				!(typeof value === "string" && / · (?:model|prewalk|advisor)$/.test(value))) continue;
+			localized = field === "t" && (props.s === "mono" || props.s === "path") ? value
+				: typeof value === "string" ? parts : translatePanelText(value, translate);
+			if ((field === "text" || field === "v" || field === "detail") && typeof value === "string" &&
+				PROSE_WORDS.test(value.replace(/["'—–]/g, " "))) localized = translatePanelParts(value, translate);
+		} else if (PANEL_CONTAINERS[field] === true && !(protectedText && field === "spans")) {
+			if (field === "facts") {
+				const facts = nativeProps(value);
+				if (!facts) continue;
+				let next: NativeProps | undefined;
+				for (const [name, fact] of Object.entries(facts)) {
+					// 模型引用、代理名称和自定义模式不是界面标签；整段界面事实可逐词翻译。
+					if (typeof fact === "string" && (name === "agent" || name === "prewalk" || name === "advisor" ||
+						(name === "model" && !fact.startsWith("auto → ")))) continue;
+					const text = translatePanelText(
+						typeof fact === "string" && PROSE_WORDS.test(fact.replace(/["'—–]/g, " "))
+							? translatePanelParts(fact, translate) : fact, translate);
+					if (text !== fact) (next ??= { ...facts })[name] = text;
+				}
+				localized = next ?? value;
+			} else {
+				const map = (entry: unknown): unknown => {
+					const child = nativeProps(entry);
+					if (!child) return entry; // order 中的字符串是条目 ID。
+					if (field === "strip" && child.label !== undefined && typeof child.label === "string" &&
+						!/ · (?:model|prewalk|advisor)$/.test(child.label)) {
+						const { label, ...rest } = child;
+						const localized = translatePanelProps(rest, translate, undefined, undefined, undefined, panel);
+						return { ...localized, label };
+					}
+					const context = field !== "items" && field !== "itemsAdd" ? undefined
+						: kind === "picker" ? field
+						: key === "recentActivity" || props.role === "omp.model-browser.list" ? "list-items" : undefined;
+					return translatePanelProps(child, translate, undefined, undefined, context, panel,
+						typeof child.id === "string" ? child.id : undefined);
+				};
+				localized = Array.isArray(value) ? mapPanelArray(value, map) : map(value);
+			}
+		}
+		if (localized !== value) (out ??= { ...props })[field] = localized;
+	}
+	return out ?? props;
+}
+
+/** 整句先查；否则只替换词表里认得的单词，标识和路径原样保留。 */
+function translatePanelParts(text: string, translate: (text: string) => string): string {
+	const whole = translate(text);
+	if (whole !== text) return whole;
+	return text.replace(/[A-Za-z][A-Za-z-]*/g, word => translate(word));
+}
+
+function translatePanelText(text: unknown, translate: (text: string) => string): unknown {
+	if (typeof text === "string") return translate(text);
+	if (!Array.isArray(text)) return text;
+	return mapPanelArray(text, span => {
+		const props = nativeProps(span);
+		return props ? translatePanelProps(props, translate) : span;
+	});
+}
+
+function translatePanelTree(value: unknown, inherited?: NativePanel): unknown {
+	const node = nativeProps(value);
+	if (!node) return value;
+	const props = nativeProps(node.p);
+	const panel = identifyPanel(node.k, props) ?? inherited;
+	const kind = typeof node.k === "string" ? node.k : undefined;
+	const key = typeof node.id === "string" ? node.id.slice(node.id.lastIndexOf("/") + 1) : undefined;
+	const p = panel && props ? translatePanelProps(props, panelLookup(panel), kind, key, undefined, panel) : node.p;
+	const c = Array.isArray(node.c) && !(panel === "agents" && containsAgentText(kind, key, props))
+		? mapPanelArray(node.c, child => translatePanelTree(child, panel)) : node.c;
+	if (p === node.p && c === node.c) return value;
+	return { ...node, ...(p !== undefined ? { p } : {}), ...(c !== undefined ? { c } : {}) };
+}
+
+/** 已发送的面板根节点：纯增量帧只处理它们的子树。 */
+const openPanels = new Set<string>();
+
+/** 只改发往原生客户端的显示数据；不修改宿主树、操作 ID 或用户输入。 */
+export function localizeNativePanels(ops: unknown[], resolve: ResolveNativeNode): void {
+	for (const op of ops) {
+		if (Array.isArray(op) && op[0] === "del" && typeof op[1] === "string") openPanels.delete(op[1]);
+	}
+	// 流式聊天的逐字更新不追祖先链：纯增量帧只在涉及已打开的面板时继续。
+	if (!ops.some(op => Array.isArray(op) && op[0] === "add") &&
+		!ops.some(op => Array.isArray(op) && typeof op[1] === "string" &&
+			[...openPanels].some(id => op[1] === id || op[1].startsWith(`${id}/`)))) return;
+	for (const op of ops) {
+		if (!Array.isArray(op) || typeof op[1] !== "string") continue;
+		const type = op[0];
+		if (type !== "add" && type !== "set" && type !== "text" && type !== "splice") continue;
+		const path = resolve(op[1]);
+		const node = path?.at(-1);
+		let panel: NativePanel | undefined;
+		const delta = type === "set" ? nativeProps(op[2]) : undefined;
+		for (let i = (path?.length ?? 0) - 1; path && i >= 0; i--) {
+			const parent = path[i];
+			if (parent.kind !== "picker" && parent.kind !== "card" && parent.kind !== "overlay") continue;
+			panel = identifyPanel(parent.kind, nativeProps(parent.props?.()));
+			if (panel) break;
+		}
+		if (panel === "agents" && path!.slice(0, -1)
+			.some(parent => containsAgentText(parent.kind, parent.key?.(), nativeProps(parent.props?.())))) continue;
+		if (type === "add") {
+			// 新子树可能挂在已有面板下，也可能是面板自己的根：树内会再按自身识别一次。
+			const root = nativeProps(op[4]);
+			if (root && identifyPanel(root.k, nativeProps(root.p))) openPanels.add(op[1]);
+			op[4] = translatePanelTree(op[4], panel);
+			continue;
+		}
+		if (!panel || !node) continue;
+		const translate = panelLookup(panel);
+		const current = nativeProps(node.props?.());
+		const key = panel === "agents" && node.kind === "text" && current?.lines === 2 ? "description" : node.key?.();
+		if (type === "set") {
+			if (delta) {
+				const context = current?.role === undefined || "role" in delta ? delta : { ...delta, role: current.role };
+				const localized = translatePanelProps(context, translate, node.kind, key, undefined, panel);
+				if (localized !== context) {
+					if (context !== delta) delete localized.role;
+					op[2] = localized;
+				}
+			}
+		} else if (current && (node.kind === "text" || (node.kind === "md" && panel !== "models")) &&
+			(key !== "description" || panel === "agents") && typeof current.text === "string" &&
+			!(typeof current.role === "string" && current.role !== "omp.agents.prompt") &&
+			!(Array.isArray(current.head) && current.head.some(span => nativeProps(span)?.t === "whenToUse")) &&
+			!(node.kind === "text" && current.spans !== undefined)) {
+			// 英文与译文长度不同，不能沿用宿主在英文上计算的追加片段或偏移。
+			const localized = translatePanelProps(current, translate, node.kind, key, undefined, panel);
+			op.splice(0, op.length, "text", op[1], "replace", localized.text);
+		}
+	}
+}
+
+interface NativeReconciler {
+	resolve?: (event: { id: string }) => readonly NativeNode[] | null | undefined;
+}
+
 interface ReconcileModule {
 	Reconciler: { prototype: unknown };
 }
@@ -838,11 +1145,6 @@ interface PaintModule {
 }
 
 interface PaintNode {
-	props?: () => unknown;
-}
-
-interface PrefsNode {
-	kind?: unknown;
 	props?: () => unknown;
 }
 
@@ -860,6 +1162,8 @@ function installSettingsPatches(): Promise<void> {
 						function (this: unknown, ...args: unknown[]) {
 							const frame = orig.apply(this, args) as { ops?: unknown[] };
 							if (!Array.isArray(frame.ops)) return frame;
+							const host = this as NativeReconciler;
+							localizeNativePanels(frame.ops, id => host.resolve?.({ id }));
 							for (const op of frame.ops) {
 								if (!Array.isArray(op)) continue;
 								if (op[0] === "add") {
@@ -870,8 +1174,7 @@ function installSettingsPatches(): Promise<void> {
 									typeof op[2] === "object" &&
 									("sections" in op[2] || "pages" in op[2] || "lead" in op[2])
 								) {
-									const host = this as { resolve?: (query: unknown) => unknown[] | undefined };
-									const node = host.resolve?.({ id: op[1] })?.at(-1) as PrefsNode | undefined;
+									const node = typeof op[1] === "string" ? host.resolve?.({ id: op[1] })?.at(-1) : undefined;
 									if (node?.kind === "prefs" && typeof node.props === "function") {
 										const props = node.props();
 										if (

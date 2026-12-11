@@ -7,7 +7,7 @@ dest="${HOME}/.omp/agent/extensions"
 
 mkdir -p "$dest"
 
-for file in omp-slash-zh.ts omp-slash-zh.settings.json omp-slash-zh.settings-extra.json; do
+for file in omp-slash-zh.ts omp-slash-zh.{settings,settings-extra,models,agents,agent-activity}.json; do
   cp "$src/$file" "$dest/$file"
   echo "installed $file"
 done
