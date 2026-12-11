@@ -132,6 +132,18 @@ assert.equal(capturedFactory(wrapped), wrapped, "wrapping twice is idempotent");
 const nonProvider = {};
 assert.equal(capturedFactory(nonProvider), nonProvider, "non-provider passes through");
 
+for (const [source, expected] of [
+	["Show or set sampling overrides for this session (provider support varies)", "查看或设置本次会话的采样参数（支持情况因服务商而异）"],
+	["Manage saved and session secrets (list, add, rm)", "管理已保存和本次会话的密钥（列出、添加、删除）"],
+	["Show the CPU sampling report: top CPU eaters and worst stalls", "查看 CPU 采样报告：占用最高的任务和最严重的卡顿"],
+	["Rewind to a previous message, keeping the old path as a branch", "回退到之前的消息，并将原路径保留为分支"],
+	["Compact with a handoff summary, or export a model-free continuation brief with --local", "用交接摘要压缩上下文，或用 --local 导出无需模型的续接简报"],
+]) {
+	const messages = [];
+	await registered.options.handler(`test ${source}`, { ui: { notify: message => messages.push(message) } });
+	assert.equal(messages[0], `[omp-zh] 命中：${expected}`);
+}
+
 const notices = [];
 await registered.options.handler("test Toggle plan mode (agent plans before executing)", {
 	ui: { notify: (message) => notices.push(message) },
