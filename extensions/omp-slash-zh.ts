@@ -949,7 +949,7 @@ function translatePanelProps(
 		key === "description" || props.role === "omp.hub.title" ||
 		(kind === "md" && panel === "models") || props.role === "omp.picker.prompt" ||
 		(props.role === "omp.picker.title" && !props.s &&
-			key !== "frontier-head" && !(panel === "models" && key === "newRole")) ||
+			!(panel === "models" && key === "newRole")) ||
 		(typeof props.s === "string" && /(?:^|\s)(?:mono|path)(?:\s|$)/.test(props.s));
 	const pickerItem = parentField === "items" || parentField === "itemsAdd";
 	const valueItem = pickerItem || parentField === "list-items";
@@ -961,6 +961,10 @@ function translatePanelProps(
 		if (field === "note") continue;
 		let localized: unknown = value;
 		if (pickerItem && field === "title") continue;
+		if (panel === "models" && kind === "chart" && field === "yLabel" && value === "Int") continue;
+		if (panel === "models" && field === "steps" && parentField === "level") continue;
+		if (panel === "models" && field === "v" && (props.k === "Thinking" ||
+			(Array.isArray(props.k) && props.k.some(span => nativeProps(span)?.t === "Thinking")))) continue;
 		// Thinking 也是界面列名，只在角色条目和角色详情中保留英文。
 		if (panel === "models" && value === "Thinking" && (
 			(pickerItem && field === "detail") ||
@@ -1006,6 +1010,7 @@ function translatePanelProps(
 				if (!facts) continue;
 				let next: NativeProps | undefined;
 				for (const [name, fact] of Object.entries(facts)) {
+					if (panel === "models" && name === "thinking") continue;
 					// 模型引用、代理名称和自定义模式不是界面标签；整段界面事实可逐词翻译。
 					if (typeof fact === "string" && (name === "agent" || name === "prewalk" || name === "advisor" ||
 						(name === "model" && !fact.startsWith("auto → ")))) continue;
@@ -1025,7 +1030,7 @@ function translatePanelProps(
 						const localized = translatePanelProps(rest, translate, undefined, undefined, undefined, panel);
 						return { ...localized, label };
 					}
-					const context = field !== "items" && field !== "itemsAdd" ? undefined
+					const context = field === "level" ? field : field !== "items" && field !== "itemsAdd" ? undefined
 						: kind === "picker" ? field
 						: key === "recentActivity" || props.role === "omp.model-browser.list" ? "list-items" : undefined;
 					return translatePanelProps(child, translate, undefined, undefined, context, panel,

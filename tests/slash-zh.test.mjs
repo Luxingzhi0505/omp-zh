@@ -271,5 +271,28 @@ const chat = [["text", "main/0/text", "append", " done"]];
 localizeNativePanels(chat, () => [{ kind: "text", props: () => ({ text: "Summary" }) }]);
 assert.deepEqual(chat[0], ["text", "main/0/text", "append", " done"], "streaming text untouched");
 
+const frontier = { k: "chart", p: { kind: "scatter", frontier: "up-left", xLabel: "$/M", yLabel: "Int" } };
+const frontierHeading = { id: "models/frontier-head", k: "text", p: { role: "omp.picker.title", text: "Frontier" } };
+const frontierFrame = [["add", "models", "layer", null, { ...model,
+	p: { ...model.p, columns: [{ id: "int", head: "Int" }] },
+	c: [frontierHeading, frontier],
+}]];
+localizeNativePanels(frontierFrame, () => undefined);
+assert.deepEqual(frontierFrame[0][4].c, [frontierHeading, frontier]);
+assert.equal(frontierFrame[0][4].p.columns[0].head, "智力");
+
+const thinkingSteps = ["Auto", "Off", "Min", "Low", "Med", "High", "XHigh", "Max"]
+	.map(label => ({ id: label.toLowerCase(), label }));
+const thinkingPicker = { ...quick, p: { ...quick.p,
+	level: { label: "Thinking", steps: thinkingSteps },
+	items: [{ id: "role:slow", label: "SLOW", facts: { thinking: "high" } }],
+}, c: [{ k: "kv", p: { items: [{ k: "Thinking", v: "inherit" }] } }] };
+const thinkingFrame = [["add", "thinking", "layer", null, thinkingPicker]];
+localizeNativePanels(thinkingFrame, () => undefined);
+const thinking = thinkingFrame[0][4];
+assert.deepEqual(thinking.p.level, { label: "思考", steps: thinkingSteps });
+assert.equal(thinking.p.items[0].facts.thinking, "high");
+assert.deepEqual(thinking.c[0].p.items, [{ k: "思考", v: "inherit" }]);
+
 rmSync(home, { recursive: true, force: true });
 console.log("omp-slash-zh tests passed");
