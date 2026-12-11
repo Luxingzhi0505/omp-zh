@@ -1,15 +1,16 @@
 import { pathToFileURL } from "node:url";
 import { resolve, join } from "node:path";
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, existsSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, existsSync, writeFileSync, utimesSync } from "node:fs";
 import { tmpdir } from "node:os";
 import assert from "node:assert/strict";
 
-const home = mkdtempSync(join(tmpdir(), "omp-slash-zh-test-"));
+const home = mkdtempSync(join(tmpdir(), "omp-zh-test-"));
 process.env.HOME = home;
 process.env.USERPROFILE = home;
+process.env.OMP_ZH_AUTO_UPDATE = "0";
 mkdirSync(join(home, ".omp", "agent", "extensions"), { recursive: true });
 
-const extPath = resolve("extensions/omp-slash-zh.ts");
+const extPath = resolve("extensions/omp-zh.ts");
 const { default: factory, localizeNativePanels } = await import(pathToFileURL(extPath).href);
 assert.equal(typeof factory, "function", "default export is a factory");
 
@@ -25,7 +26,7 @@ const pi = {
 };
 factory(pi);
 assert.ok(handlers.session_start, "subscribes to session_start");
-assert.equal(registered.name, "slash-zh", "registers /slash-zh");
+assert.equal(registered.name, "omp-zh", "registers /omp-zh");
 
 let capturedFactory = null;
 await handlers.session_start({}, {
@@ -156,7 +157,7 @@ assert.match(notices[3], /命中：输入框为空时连续按两次 Esc/, "sett
 await registered.options.handler("", { ui: { notify: (message) => notices.push(message) } });
 assert.match(notices[4], /命令 \d+ 条 · 设置 \d+ 条/, "status summary");
 
-const missesPath = join(home, ".omp", "agent", "extensions", "omp-slash-zh.misses.txt");
+const missesPath = join(home, ".omp", "agent", "extensions", "omp-zh.misses.txt");
 assert.ok(existsSync(missesPath), "misses file created");
 assert.match(readFileSync(missesPath, "utf-8"), /Some unknown string/, "miss recorded");
 
@@ -294,5 +295,206 @@ assert.deepEqual(thinking.p.level, { label: "思考", steps: thinkingSteps });
 assert.equal(thinking.p.items[0].facts.thinking, "high");
 assert.deepEqual(thinking.c[0].p.items, [{ k: "思考", v: "inherit" }]);
 
-rmSync(home, { recursive: true, force: true });
-console.log("omp-slash-zh tests passed");
+const cache = join(home, ".omp", "agent", "cache", "omp-zh");
+const requestURL = "https://raw.githubusercontent.com/Luxingzhi0505/omp-zh/main/catalog/updates.json";
+const catalog = revision => JSON.stringify({ schema: 1, revision, translations: {
+	commands: { "New command description": "新增命令说明", "Plan: off": "不该覆盖" },
+	settings: { "New preference description": "新增设置说明", Screen: "不该覆盖" },
+	models: { "Models toolbar mode": "新增模型工具栏", "Int": "不该覆盖", "High": "不该覆盖",
+		"Nebula": "不该覆盖", "Model hover": "不该覆盖", "SLOW": "不该覆盖" },
+	agents: { "New reviewer description": "新增智能体说明", "reviewer": "不该覆盖", "Agent hover": "不该覆盖",
+		[agentDescription]: "不该覆盖" },
+	"agent-activity": { "New activity message": "新增活动提示" },
+} });
+const setFetch = response => {
+	const requests = [];
+	globalThis.fetch = async (url, options) => {
+		requests.push([url, options]);
+		return response(options);
+	};
+	return requests;
+};
+async function mount(ui = true) {
+	const notices = [];
+	let wrap;
+	factory(pi);
+	await handlers.session_start({}, { hasUI: ui, ui: {
+		addAutocompleteProvider: f => { wrap = f; },
+		notify: message => notices.push(message),
+	} });
+	assert.equal(typeof wrap, ui ? "function" : "undefined", "无界面不安装补全");
+	const provider = new MockProvider();
+	const suggestions = () => ({ prefix: "/", items: [
+		{ value: "new-command", label: "new-command", description: "New command description", nativeDetail: "New command description" },
+		{ value: "plan", label: "plan", description: "Plan: off" },
+	] });
+	provider.getSuggestions = suggestions;
+	provider.trySyncSlashCompletion = suggestions;
+	provider.trySyncModelMentionCompletion = suggestions;
+	return { notices, provider: wrap?.(provider), command: args => registered.options.handler(args, { hasUI: ui, ui: {
+		notify: message => notices.push(message),
+	} }) };
+}
+
+try {
+	const firstFetch = setFetch(() => new Response(catalog(2), { headers: { ETag: '"two"' } }));
+	const first = await mount();
+	assert.equal(firstFetch.length, 0, "禁用自动检查");
+	const headless = await mount(false);
+	assert.equal(firstFetch.length, 0, "无界面不检查");
+	await headless.command("update");
+	assert.equal(firstFetch.length, 0, "无界面手动入口不检查");
+	await first.command("update");
+	assert.match(first.notices.at(-1), /已下载.*2.*重启/);
+	assert.equal(firstFetch[0][0], requestURL);
+	assert.equal(firstFetch[0][1].redirect, "error");
+	assert.equal(firstFetch[0][1].credentials, "omit");
+	assert.equal(first.provider.trySyncSlashCompletion("/").items[0].description, "New command description");
+	await first.command("settings New preference description");
+	assert.match(first.notices.at(-1), /未命中/);
+
+	writeFileSync(join(cache, "90.json"), "{");
+	writeFileSync(join(cache, "91.json"), catalog(92));
+	delete process.env.OMP_ZH_AUTO_UPDATE;
+	const next = await mount();
+	assert.equal(firstFetch.length, 1, "下次会话沿用检查时间，不立即联网");
+	assert.match(readFileSync(join(cache, "last-check.txt"), "utf8"), /^\d+$/);
+	const result = await next.provider.getSuggestions(["/n"], 0, 2);
+	assert.deepEqual(result.items[0], { value: "new-command", label: "new-command", description: "新增命令说明", nativeDetail: "新增命令说明" });
+	assert.equal(result.items[1].description, "计划：关");
+	assert.equal(next.provider.trySyncModelMentionCompletion("@new").items[0].description, "New command description");
+	assert.equal((await next.provider.getSuggestions(["@new"], 0, 4)).items[0].description, "New command description");
+	await next.command("settings New preference description");
+	await next.command("settings Screen");
+	assert.deepEqual(next.notices.slice(-2), ["[omp-zh] 命中：新增设置说明", "[omp-zh] 命中：屏幕"]);
+
+	const frames = [
+		["add", "cache-model", "layer", null, { k: "picker", p: { title: "Models", noun: "models", placeholder: "Models toolbar mode",
+			subtitle: "Nebula provider/model", columns: [{ head: "Int" }], level: { steps: [{ label: "High" }] },
+			scopes: [{ id: "provider:nebula", label: "Nebula" }],
+			order: [{ group: "provider:nebula:0", label: "Nebula", count: 1 }],
+			items: [{ id: "model:id", label: "Nebula", detail: "Nebula", title: "Model hover", mono: true, facts: { model: "Nebula", thinking: "High" } },
+				{ id: "role:slow", label: "SLOW", detail: "Thinking" }],
+		} }],
+		["add", "cache-agents", "layer", null, { k: "picker", p: { title: "Agents", placeholder: "Search agents…",
+			selected: "agent:bundled:reviewer",
+			items: [{ id: "agent:bundled:reviewer", label: "reviewer", detail: "New reviewer description", title: "Agent hover", mono: true },
+				{ ...reviewer }, { id: "agent:user:local", label: "reviewer", detail: "New reviewer description", mono: true }],
+		}, c: [
+			{ id: "cache-agents/description", k: "md", p: { text: "New reviewer description" } },
+			{ id: "cache-agents/prompt", k: "section", p: { role: "omp.agents.prompt" }, c: [
+				{ id: "cache-agents/prompt/text", k: "text", p: { text: "New reviewer description" } },
+			] },
+		] }],
+		["add", "cache-activity", "layer", null, { k: "picker", p: { title: "Agents", noun: "events", empty: "New activity message" } }],
+	];
+	localizeNativePanels(frames, () => undefined);
+	const modelProps = frames[0][4].p;
+	assert.equal(modelProps.placeholder, "新增模型工具栏");
+	assert.equal(modelProps.subtitle, "Nebula provider/model", "在线词条不逐词查找");
+	assert.equal(modelProps.columns[0].head, "智力", "随安装的面板翻译优先");
+	assert.equal(modelProps.items[0].label, "Nebula");
+	assert.equal(modelProps.scopes[0].label, "Nebula", "在线词表不翻译供应商标识");
+	assert.equal(modelProps.order[0].label, "Nebula", "在线词表不翻译供应商分组");
+	assert.equal(modelProps.items[0].detail, "Nebula");
+	assert.equal(modelProps.items[0].title, "Model hover");
+	assert.deepEqual(modelProps.items[0].facts, { model: "Nebula", thinking: "High" });
+	assert.deepEqual(modelProps.level.steps, [{ label: "High" }]);
+	assert.equal(modelProps.items[1].label, "SLOW");
+	assert.deepEqual(frames[1][4].p.items[0], {
+		id: "agent:bundled:reviewer", label: "reviewer", detail: "新增智能体说明", title: "Agent hover", mono: true,
+	});
+	assert.equal(frames[1][4].p.items[1].detail, agentDescriptionZh, "随安装的描述优先");
+	assert.equal(frames[1][4].p.items[2].detail, "New reviewer description", "在线词表不补译自定义描述");
+	assert.equal(frames[1][4].c[0].p.text, "新增智能体说明");
+	assert.equal(frames[1][4].c[1].c[0].p.text, "New reviewer description", "在线词表不翻译提示词");
+	const agentDelta = [["text", "cache-agents/description", "replace", "New reviewer description"]];
+	localizeNativePanels(agentDelta, () => [
+		{ kind: "picker", props: () => ({ ...agents.p, selected: "agent:user:local" }) },
+		{ kind: "md", props: () => ({ text: "New reviewer description" }), key: () => "description" },
+	]);
+	assert.equal(agentDelta[0][3], "New reviewer description", "切到自定义智能体后保留详情原文");
+	assert.equal(frames[2][4].p.empty, "新增活动提示");
+	const delta = [["set", "cache-model", { placeholder: "Models toolbar mode" }]];
+	localizeNativePanels(delta, () => [modelPath]);
+	assert.equal(delta[0][2].placeholder, "新增模型工具栏");
+
+	const notModified = setFetch(() => new Response(null, { status: 304 }));
+	await next.command("update");
+	assert.equal(notModified[0][1].headers?.["If-None-Match"], '"two"');
+	assert.match(next.notices.at(-1), /没有新版本/);
+	rmSync(join(cache, "2.etag"));
+	const unchanged = setFetch(() => new Response(catalog(2)));
+	await next.command("update");
+	assert.equal(unchanged[0][1].headers?.["If-None-Match"], undefined);
+	assert.match(next.notices.at(-1), /没有新版本/);
+	for (const response of [
+		() => new Response(catalog(1)),
+		() => new Response("{"),
+		() => new Response(new ReadableStream({
+			start(controller) {
+				controller.enqueue(new Uint8Array(261_000).fill(32));
+				controller.enqueue(new Uint8Array(264_000).fill(32));
+				controller.close();
+			},
+		})),
+		() => { throw new Error("offline"); },
+		() => new Response(null, { status: 503 }),
+	]) {
+		setFetch(response);
+		await next.command("update");
+		assert.match(next.notices.at(-1), /没有新版本|更新失败/);
+		assert.equal(readFileSync(join(cache, "2.json"), "utf8"), catalog(2));
+		assert.equal(existsSync(join(cache, "1.json")), false);
+	}
+	const originalTimeout = AbortSignal.timeout;
+	try {
+		AbortSignal.timeout = ms => {
+			assert.equal(ms, 5000);
+			return originalTimeout(8);
+		};
+		const keepAlive = setTimeout(() => {}, 100);
+		setFetch(({ signal }) => new Promise((_, reject) => signal.addEventListener("abort", () => reject(signal.reason), { once: true })));
+		try { await next.command("update"); } finally { clearTimeout(keepAlive); }
+		assert.match(next.notices.at(-1), /更新失败/);
+	} finally {
+		AbortSignal.timeout = originalTimeout;
+	}
+
+	writeFileSync(join(cache, "last-check.txt"), "broken");
+	const offline = setFetch(() => { throw new Error("offline"); });
+	const lock = join(cache, "last-check.lock");
+	mkdirSync(lock);
+	await mount();
+	assert.equal(offline.length, 0, "另一个窗口已在记录检查");
+	utimesSync(lock, new Date(0), new Date(0));
+	const automatic = await mount();
+	await new Promise(resolve => setImmediate(resolve));
+	assert.equal(offline.length, 1, "损坏时间戳允许后台检查");
+	assert.deepEqual(automatic.notices, [], "后台失败保持静默");
+	await mount();
+	assert.equal(offline.length, 1, "后台失败也记录 24 小时间隔");
+	assert.equal(readFileSync(join(cache, "2.json"), "utf8"), catalog(2));
+
+	writeFileSync(join(cache, "last-check.txt"), String(Date.now() - 86_400_001));
+	let finish;
+	const outdated = setFetch(() => new Promise(resolve => { finish = resolve; }));
+	const background = await mount();
+	assert.equal(outdated.length, 1, "超过 24 小时再次发起检查");
+	const manual = background.command("update");
+	assert.equal(outdated.length, 1, "手动和后台检查合用同一次下载");
+	finish(new Response(catalog(3)));
+	await manual;
+	assert.match(background.notices.at(-1), /已下载.*3.*重启/);
+	assert.equal(readFileSync(join(cache, "3.json"), "utf8"), catalog(3));
+
+	writeFileSync(join(cache, "4.json"), "corrupt");
+	setFetch(() => new Response(catalog(4)));
+	await background.command("update");
+	assert.match(background.notices.at(-1), /更新失败/);
+	assert.equal(readFileSync(join(cache, "4.json"), "utf8"), "corrupt", "下载不能覆盖同名修订文件");
+	assert.equal(readFileSync(join(cache, "3.json"), "utf8"), catalog(3));
+} finally {
+	rmSync(home, { recursive: true, force: true });
+}
+console.log("omp-zh tests passed");

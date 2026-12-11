@@ -1,5 +1,5 @@
 {
-  "name": "omp-slash-zh",
+  "name": "omp-zh",
   "version": "0.1.0",
   "private": true,
   "description": "Runtime Simplified Chinese localization for oh-my-pi (omp) 19.4: slash menu, settings panel, Tern native view.",
@@ -7,12 +7,16 @@
   "type": "module",
   "repository": {
     "type": "git",
-    "url": "https://github.com/Luxingzhi0505/omp-slash-zh.git"
+    "url": "https://github.com/Luxingzhi0505/omp-zh.git"
   },
   "engines": {
-    "node": ">=22.6"
+    "node": ">=24"
   },
   "scripts": {
-    "test": "node tests/slash-zh.test.mjs"
+    "test": "node tests/omp-zh.test.mjs && node tests/audit-ui.test.mjs && node tests/watch-omp.test.mjs"
+  },
+  "devDependencies": {
+    "tar": "7.5.24",
+    "typescript": "5.9.3"
   }
 }

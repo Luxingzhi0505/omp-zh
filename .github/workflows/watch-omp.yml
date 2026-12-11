@@ -1,0 +1,52 @@
+name: 巡检 omp 界面文案
+
+on:
+  schedule:
+    - cron: '23 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: '稳定版本 X.Y.Z；留空读取 npm latest'
+        type: string
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency: omp-locale-audit
+
+jobs:
+  audit:
+    if: github.repository == 'Luxingzhi0505/omp-zh' && github.ref_name == github.event.repository.default_branch && github.ref_type == 'branch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts
+      - id: version
+        env:
+          REQUESTED_VERSION: ${{ inputs.version }}
+        run: |
+          version=$(node scripts/watch-omp.mjs version "$REQUESTED_VERSION")
+          echo "target=$version" >> "$GITHUB_OUTPUT"
+          if [[ -z "$version" ]]; then echo '没有要巡检的更新版本'; fi
+      - if: steps.version.outputs.target != ''
+        env:
+          TARGET_VERSION: ${{ steps.version.outputs.target }}
+        run: |
+          node scripts/audit-ui.mjs --from "$(cat catalog/audited-omp-version.txt)" --to "$TARGET_VERSION" --out "$RUNNER_TEMP/omp-audit"
+      - if: steps.version.outputs.target != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: omp-ui-${{ steps.version.outputs.target }}
+          path: |
+            ${{ runner.temp }}/omp-audit/gaps.json
+            ${{ runner.temp }}/omp-audit/gaps.md
+          if-no-files-found: error
+      - if: steps.version.outputs.target != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: node scripts/watch-omp.mjs publish "$RUNNER_TEMP/omp-audit" "$DEFAULT_BRANCH"

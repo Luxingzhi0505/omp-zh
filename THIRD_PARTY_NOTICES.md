@@ -8,7 +8,7 @@ following MIT-licensed projects. Their notices are reproduced below.
 - Source: https://github.com/losewayy/omp-di18n
 - License: MIT
 - Copyright (c) 2026 losewayy
-- Used for: `extensions/omp-slash-zh.settings.json` and the settings-panel
+- Used for: `extensions/omp-zh.settings.json` and the settings-panel
   translation approach (`Reconciler.reconcile` / `prefs` painter).
 
 The upstream project's notice states that its zh-CN dictionary is derived in

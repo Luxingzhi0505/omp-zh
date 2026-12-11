@@ -1,5 +1,5 @@
 /**
- * omp-slash-zh — `/` 命令菜单中文描述（显示层翻译）。
+ * omp-zh — `/` 命令菜单中文描述（显示层翻译）。
  *
  * 原理：omp 19.4 的官方扩展点 `ctx.ui.addAutocompleteProvider(factory)`。
  * 在 `session_start` 里包住内置补全 provider，只改展示用的
@@ -8,12 +8,223 @@
  *
  * 终端和 Tern 原生 agent 窗格走的是同一套补全管线，因此两边同时生效。
  * RPC / ACP / print 模式下 `addAutocompleteProvider` 不存在或无操作，
- * 扩展静默跳过，只保留 `/slash-zh` 状态命令。
+ * 扩展静默跳过，只保留 `/omp-zh` 状态命令。
  */
-import { appendFileSync, readFileSync } from "node:fs";
+import { randomUUID } from "node:crypto";
+import { appendFileSync, mkdirSync, readFileSync, readdirSync, rmdirSync, statSync, writeFileSync } from "node:fs";
+import { link, unlink, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+
+const LOCALE_SCOPES = ["commands", "settings", "models", "agents", "agent-activity"] as const;
+type LocaleScope = typeof LOCALE_SCOPES[number];
+type LocaleUpdate = { schema: 1; revision: number; translations: Record<LocaleScope, Record<string, string>> };
+const LOCALE_LIMIT = 512 * 1024;
+
+function localeObject(value: unknown): value is Record<string, unknown> {
+	return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function staticLocaleText(value: unknown): value is string {
+	return typeof value === "string" && value.length <= 4096 && value.trim() !== "" &&
+		value !== "prototype" && !Object.hasOwn(Object.prototype, value) &&
+		!/[\u0000-\u0009\u000b\u000c\u000e-\u001f\u007f-\u009f\uD800-\uDFFF\p{Cf}]|\r(?!\n)/u.test(value) &&
+		!/\$\{|\{\{|\{[\w.-]+\}|%(?:\d+\$)?[sdifjoO%]/.test(value) &&
+		!/^\/(?:\\.|[^/\r\n])+\/[dgimsuvy]*$/.test(value);
+}
+
+/** 在线词表的唯一格式校验。只读数据，不联网，也不修改已加载词表。 */
+export function parseLocaleUpdate(raw: string): LocaleUpdate | undefined {
+	if (Buffer.byteLength(raw) > LOCALE_LIMIT) return;
+	let doc: unknown;
+	try {
+		doc = JSON.parse(raw);
+	} catch {
+		return;
+	}
+	if (!localeObject(doc) || Object.keys(doc).length !== 3 || doc.schema !== 1 ||
+		typeof doc.revision !== "number" || !Number.isSafeInteger(doc.revision) || doc.revision <= 0 ||
+		!localeObject(doc.translations) || Object.keys(doc.translations).length !== LOCALE_SCOPES.length) return;
+	for (const scope of LOCALE_SCOPES) {
+		if (!Object.hasOwn(doc.translations, scope)) return;
+		const section = doc.translations[scope];
+		if (!localeObject(section)) return;
+		for (const [source, target] of Object.entries(section)) {
+			if (!staticLocaleText(source) || !staticLocaleText(target) ||
+				!/\b[A-Za-z]+\b/.test(source) || !/\p{Script=Han}/u.test(target)) return;
+		}
+	}
+	return doc as LocaleUpdate;
+}
+
+const LOCALE_URL = "https://raw.githubusercontent.com/Luxingzhi0505/omp-zh/main/catalog/updates.json";
+const CHECK_INTERVAL = 24 * 60 * 60 * 1000;
+const utf8 = new TextDecoder("utf-8", { fatal: true });
+let activeLocale: LocaleUpdate | undefined;
+type UpdateResult = { kind: "downloaded"; revision: number } | { kind: "unchanged" | "failed" | "skipped" };
+let checkingLocale: Promise<UpdateResult> | undefined;
+
+function appHome(): string {
+	return typeof process === "object" && process !== null
+		? process.env.HOME ?? process.env.USERPROFILE ?? homedir()
+		: homedir();
+}
+
+function localeCacheDir(): string | undefined {
+	try {
+		const home = appHome();
+		if (home) return join(home, ".omp", "agent", "cache", "omp-zh");
+	} catch {
+		// 无法定位 HOME 时继续使用随安装版提供的词表。
+	}
+}
+
+function readSmall(path: string, limit: number): string | undefined {
+	try {
+		const stat = statSync(path);
+		if (stat.isFile() && stat.size <= limit) return utf8.decode(readFileSync(path));
+	} catch {
+		// 不存在、不可读或 UTF-8 损坏。
+	}
+}
+
+function readLocaleCache(dir: string): LocaleUpdate | undefined {
+	try {
+		const revisions = readdirSync(dir, { withFileTypes: true })
+			.filter(file => file.isFile() && /^[1-9]\d*\.json$/.test(file.name))
+			.map(file => Number(file.name.slice(0, -5)))
+			.filter(Number.isSafeInteger)
+			.sort((a, b) => b - a);
+		for (const revision of revisions) {
+			const raw = readSmall(join(dir, `${revision}.json`), LOCALE_LIMIT);
+			const parsed = raw === undefined ? undefined : parseLocaleUpdate(raw);
+			if (parsed?.revision === revision) return parsed;
+		}
+	} catch {
+		// 缓存目录不可用。
+	}
+}
+
+function localeExact(scope: LocaleScope, text: string): string {
+	const dict = activeLocale?.translations[scope];
+	return dict && Object.hasOwn(dict, text) ? dict[text] : text;
+}
+
+function localeETag(tag: string | null | undefined): string | undefined {
+	const clean = tag?.trim();
+	return clean && clean.length <= 512 && /^(?:W\/)?"[\x21\x23-\x7e]+"$/.test(clean) ? clean : undefined;
+}
+
+async function readLocaleBody(body: ReadableStream<Uint8Array>): Promise<string> {
+	const reader = body.getReader();
+	// Each request needs its own streaming decoder; the shared one only reads complete files.
+	const decoder = new TextDecoder("utf-8", { fatal: true });
+	let size = 0;
+	let text = "";
+	let done = false;
+	try {
+		for (;;) {
+			const chunk = await reader.read();
+			if (chunk.done) {
+				done = true;
+				return text + decoder.decode();
+			}
+			size += chunk.value.byteLength;
+			if (size > LOCALE_LIMIT) throw new Error("Locale catalog exceeds 512 KiB");
+			text += decoder.decode(chunk.value, { stream: true });
+		}
+	} finally {
+		if (!done) void reader.cancel().catch(() => {});
+		reader.releaseLock();
+	}
+}
+
+function recordLocaleCheck(dir: string, force: boolean): boolean {
+	const now = Date.now();
+	const timestamp = join(dir, "last-check.txt");
+	const due = () => {
+		const previous = readSmall(timestamp, 32)?.trim();
+		const last = previous && /^\d+$/.test(previous) ? Number(previous) : NaN;
+		return !(last <= now && now - last < CHECK_INTERVAL);
+	};
+	if (!force && !due()) return false;
+	mkdirSync(dir, { recursive: true });
+	if (force) {
+		writeFileSync(timestamp, String(now));
+		return true;
+	}
+	// 多个窗口共用 HOME。只锁住读取和记录时间的短步骤，不等网络。
+	const lock = join(dir, "last-check.lock");
+	try {
+		mkdirSync(lock);
+	} catch (error) {
+		if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+		// 上次进程若在记录时间前被终止，旧锁不应永久阻止更新。
+		const age = now - statSync(lock).mtimeMs;
+		if (age < 60_000) return false;
+		rmdirSync(lock);
+		mkdirSync(lock);
+	}
+	try {
+		if (!due()) return false;
+		writeFileSync(timestamp, String(now));
+		return true;
+	} finally {
+		rmdirSync(lock);
+	}
+}
+
+async function downloadLocale(dir: string, force: boolean): Promise<UpdateResult> {
+	try {
+		if (!recordLocaleCheck(dir, force)) return { kind: "skipped" };
+		const latest = readLocaleCache(dir);
+		const tag = latest && localeETag(readSmall(join(dir, `${latest.revision}.etag`), 512));
+		const response = await fetch(LOCALE_URL, {
+			redirect: "error", credentials: "omit", referrerPolicy: "no-referrer", signal: AbortSignal.timeout(5000),
+			headers: tag ? { "If-None-Match": tag } : undefined,
+		});
+		if (response.status === 304) return { kind: "unchanged" };
+		if (!response.ok || response.status !== 200 || !response.body) {
+			if (response.body) void response.body.cancel().catch(() => {});
+			return { kind: "failed" };
+		}
+		const raw = await readLocaleBody(response.body);
+		const update = parseLocaleUpdate(raw);
+		if (!update) return { kind: "failed" };
+		if (update.revision <= Math.max(latest?.revision ?? 0, activeLocale?.revision ?? 0)) return { kind: "unchanged" };
+
+		const target = join(dir, `${update.revision}.json`);
+		const temp = join(dir, `.download-${randomUUID()}.tmp`);
+		try {
+			await writeFile(temp, raw, { flag: "wx" });
+			// 普通 rename 会覆盖旧文件。硬链接同样原子公布，但不替换同修订缓存。
+			await link(temp, target);
+		} finally {
+			await unlink(temp).catch(() => {});
+		}
+		const etag = localeETag(response.headers.get("etag"));
+		if (etag) await writeFile(join(dir, `${update.revision}.etag`), etag, { flag: "wx" }).catch(() => {});
+		return { kind: "downloaded", revision: update.revision };
+	} catch {
+		return { kind: "failed" };
+	}
+}
+
+function checkLocale(force: boolean): Promise<UpdateResult> {
+	if (checkingLocale) {
+		return force ? checkingLocale.then(result => result.kind === "skipped" ? checkLocale(true) : result) : checkingLocale;
+	}
+	const dir = localeCacheDir();
+	if (!dir) return Promise.resolve({ kind: "failed" });
+	checkingLocale = downloadLocale(dir, force).finally(() => { checkingLocale = undefined; });
+	return checkingLocale;
+}
+
+function loadActiveLocale(): void {
+	const dir = localeCacheDir();
+	activeLocale = dir ? readLocaleCache(dir) : undefined;
+}
 
 const COMMAND_ZH: Record<string, string> = {
 	// ---- 顶层命令 ----
@@ -363,10 +574,18 @@ const SOURCE_ZH: Record<string, string> = {
 	project: "项目",
 };
 
-function zhText(text: string | undefined): string | undefined {
+function zhText(text: string | undefined, online = true): string | undefined {
 	if (typeof text !== "string" || text === "") return text;
-	if (Object.hasOwn(COMMAND_ZH, text)) return COMMAND_ZH[text];
-	return translateDetail(text);
+	const installed = translateDetail(text);
+	if (installed !== text || !online || !activeLocale || / \((?:bundled|user|project)\)$/.test(text)) return installed;
+	const hit = localeExact("commands", text);
+	if (hit !== text) return hit;
+	const pair = /^(\[[^\]\n]+\]|arguments) - (.+)$/s.exec(text);
+	if (pair) {
+		const detail = localeExact("commands", pair[2]);
+		if (detail !== pair[2]) return `${zhHint(pair[1])} - ${detail}`;
+	}
+	return text;
 }
 
 function zhHint(hint: string | undefined): string | undefined {
@@ -472,13 +691,10 @@ let missFile: string | false | undefined;
 function missFilePath(): string | undefined {
 	if (missFile !== undefined) return missFile || undefined;
 	try {
-		const home =
-			typeof process === "object" && process !== null
-				? (process.env.HOME ?? process.env.USERPROFILE ?? homedir())
-				: homedir();
+		const home = appHome();
 		missFile =
 			typeof home === "string" && home !== ""
-				? join(home, ".omp", "agent", "extensions", "omp-slash-zh.misses.txt")
+				? join(home, ".omp", "agent", "extensions", "omp-zh.misses.txt")
 				: false;
 	} catch {
 		missFile = false;
@@ -504,17 +720,16 @@ function noteMiss(text: string): void {
  * 只翻译展示字段：description / nativeDetail / hint / state。
  * value、label、icon 等执行相关字段原样保留，命令路由不受影响。
  */
-function translateItem(item: unknown): unknown {
+function translateItem(item: unknown, online: boolean): unknown {
 	if (typeof item !== "object" || item === null) return item;
 	if (!("description" in item) && !("hint" in item) && !("nativeDetail" in item)) return item;
 	const rawDescription = "description" in item ? item.description : undefined;
 	const rawHint = "hint" in item ? item.hint : undefined;
 	const rawNativeDetail = "nativeDetail" in item ? item.nativeDetail : undefined;
 	const rawState = "state" in item ? item.state : undefined;
-	const description = typeof rawDescription === "string" ? zhText(rawDescription) : rawDescription;
+	const description = typeof rawDescription === "string" ? zhText(rawDescription, online) : rawDescription;
 	const hint = typeof rawHint === "string" ? zhHint(rawHint) : rawHint;
-	const nativeDetail =
-		typeof rawNativeDetail === "string" ? translateDetail(rawNativeDetail) : rawNativeDetail;
+	const nativeDetail = typeof rawNativeDetail === "string" ? zhText(rawNativeDetail, online) : rawNativeDetail;
 	const detailTranslated = typeof rawNativeDetail === "string" && nativeDetail !== rawNativeDetail;
 	const descriptionTranslated = typeof rawDescription === "string" && description !== rawDescription;
 	// state 只在补全项确实是命令（nativeDetail / description 命中）时才翻，避免误伤文件、模型项。
@@ -534,14 +749,14 @@ function translateItem(item: unknown): unknown {
 	return Object.keys(patch).length > 0 ? { ...item, ...patch } : item;
 }
 
-function mapResult(result: unknown): unknown {
+function mapResult(result: unknown, online = false): unknown {
 	if (typeof result === "object" && result !== null && "then" in result && typeof result.then === "function") {
-		return result.then(mapResult);
+		return result.then((next: unknown) => mapResult(next, online));
 	}
 	if (typeof result === "object" && result !== null && "items" in result && Array.isArray(result.items)) {
 		let changed = false;
 		const mapped = result.items.map((entry: unknown) => {
-			const next = translateItem(entry);
+			const next = translateItem(entry, online);
 			if (next !== entry) changed = true;
 			return next;
 		});
@@ -567,7 +782,7 @@ interface ProviderMethods {
 	getForceFileSuggestions?: (...args: unknown[]) => unknown;
 	shouldTriggerFileCompletion?: (...args: unknown[]) => unknown;
 	invalidateDirCache?: (...args: unknown[]) => unknown;
-	__slashZh?: unknown;
+	__ompZh?: unknown;
 }
 
 /** 需要翻译展示字段的方法；其余（执行、开关判断、缓存失效）原样委托。 */
@@ -584,7 +799,7 @@ const RAW_KEYS = ["applyCompletion", "shouldTriggerFileCompletion", "invalidateD
 
 function wrapProvider(current: unknown): unknown {
 	if (typeof current !== "object" || current === null) return current;
-	if ("__slashZh" in current && current.__slashZh === true) return current;
+	if ("__ompZh" in current && current.__ompZh === true) return current;
 	if (!("getSuggestions" in current) || !("applyCompletion" in current)) return current;
 	if (typeof current.getSuggestions !== "function" || typeof current.applyCompletion !== "function") {
 		return current;
@@ -593,15 +808,20 @@ function wrapProvider(current: unknown): unknown {
 	const provider = current as ProviderMethods;
 	const target = current;
 	const wrapped: ProviderMethods = {
-		getSuggestions: (...args: unknown[]) => mapResult(provider.getSuggestions.apply(target, args)),
+		getSuggestions: (...args: unknown[]) => {
+			const [lines, line, col] = args;
+			const online = line === 0 && Array.isArray(lines) && typeof lines[0] === "string" &&
+				typeof col === "number" && /^\s*\/[a-zA-Z0-9_:-]*$/.test(lines[0].slice(0, col));
+			return mapResult(provider.getSuggestions.apply(target, args), online);
+		},
 		applyCompletion: (...args: unknown[]) => provider.applyCompletion.apply(target, args),
-		__slashZh: true as const,
+		__ompZh: true as const,
 	};
 	for (const key of MAPPED_KEYS) {
 		if (key === "getSuggestions") continue;
 		const fn = provider[key];
 		if (typeof fn !== "function") continue;
-		wrapped[key] = (...args: unknown[]) => mapResult(fn.apply(target, args));
+		wrapped[key] = (...args: unknown[]) => mapResult(fn.apply(target, args), key === "trySyncSlashCompletion");
 	}
 	for (const key of RAW_KEYS) {
 		if (key === "applyCompletion") continue;
@@ -616,8 +836,8 @@ function wrapProvider(current: unknown): unknown {
 // OMP 设置面板汉化（从 omp-di18n 移植，只保留 19.4 可用的 patch 点）
 // ---------------------------------------------------------------------------
 
-const SETTINGS_DICT_PATH = join(dirname(fileURLToPath(import.meta.url)), "omp-slash-zh.settings.json");
-const SETTINGS_EXTRA_PATH = join(dirname(fileURLToPath(import.meta.url)), "omp-slash-zh.settings-extra.json");
+const SETTINGS_DICT_PATH = join(dirname(fileURLToPath(import.meta.url)), "omp-zh.settings.json");
+const SETTINGS_EXTRA_PATH = join(dirname(fileURLToPath(import.meta.url)), "omp-zh.settings-extra.json");
 let settingsDict: Record<string, string> | undefined;
 let settingsDictNorm: Record<string, string> | undefined;
 const settingsPatches: string[] = [];
@@ -684,13 +904,10 @@ let settingsMissFile: string | false | undefined;
 function settingsMissFilePath(): string | undefined {
 	if (settingsMissFile !== undefined) return settingsMissFile || undefined;
 	try {
-		const home =
-			typeof process === "object" && process !== null
-				? (process.env.HOME ?? process.env.USERPROFILE ?? homedir())
-				: homedir();
+		const home = appHome();
 		settingsMissFile =
 			typeof home === "string" && home !== ""
-				? join(home, ".omp", "agent", "extensions", "omp-slash-zh.settings-misses.txt")
+				? join(home, ".omp", "agent", "extensions", "omp-zh.settings-misses.txt")
 				: false;
 	} catch {
 		settingsMissFile = false;
@@ -733,6 +950,8 @@ function settingsExact(text: string): string {
 		});
 		return out;
 	}
+	const online = localeExact("settings", text);
+	if (online !== text) return online;
 	noteSettingsMiss(text);
 	return text;
 }
@@ -839,7 +1058,7 @@ function panelLookup(panel: NativePanel): (text: string) => string {
 	const exact = new Map<string, string>();
 	const templates: SettingsTemplate[] = [];
 	try {
-		const path = join(dirname(fileURLToPath(import.meta.url)), `omp-slash-zh.${panel}.json`);
+		const path = join(dirname(fileURLToPath(import.meta.url)), `omp-zh.${panel}.json`);
 		for (const [source, target] of Object.entries(JSON.parse(readFileSync(path, "utf-8")))) {
 			if (typeof target !== "string") continue;
 			const names: string[] = [];
@@ -929,11 +1148,15 @@ function mapPanelArray(values: unknown[], map: (value: unknown) => unknown): unk
 	return changed ?? values;
 }
 
-function translateAgentDescription(text: string, translate: (text: string) => string): string {
+function translateAgentDescription(text: string, translate: (text: string) => string, bundled: boolean): string {
 	// 描述只按全文匹配，不把自定义描述里的词逐个替换。
 	const source = `agent-description:${text.trim().replace(/\s+/g, " ")}`;
 	const localized = translate(source);
-	return localized === source ? text : localized;
+	return localized === source ? (bundled ? localeExact("agents", text) : text) : localized;
+}
+
+function isBundledAgent(value: unknown): boolean {
+	return typeof value === "string" && value.startsWith("agent:bundled:");
 }
 
 function translatePanelProps(
@@ -944,6 +1167,7 @@ function translatePanelProps(
 	parentField?: string,
 	panel?: NativePanel,
 	itemId?: string,
+	bundledPreview = false,
 ): NativeProps {
 	const protectedText = kind === "code" || kind === "input" || kind === "editor" ||
 		key === "description" || props.role === "omp.hub.title" ||
@@ -961,7 +1185,9 @@ function translatePanelProps(
 		if (field === "note") continue;
 		let localized: unknown = value;
 		if (pickerItem && field === "title") continue;
-		if (panel === "models" && kind === "chart" && field === "yLabel" && value === "Int") continue;
+		if (panel === "models" && kind === "chart" && (
+			(field === "yLabel" && value === "Int") || (field === "xLabel" && value === "$/M") ||
+			(field === "title" && value === "Frontier"))) continue;
 		if (panel === "models" && field === "steps" && parentField === "level") continue;
 		if (panel === "models" && field === "v" && (props.k === "Thinking" ||
 			(Array.isArray(props.k) && props.k.some(span => nativeProps(span)?.t === "Thinking")))) continue;
@@ -972,12 +1198,14 @@ function translatePanelProps(
 				(Array.isArray(props.k) && props.k.some(span => nativeProps(span)?.t === "Role"))))
 		)) continue;
 		if ((agentRow && field === "detail") || (agentPreview && field === "text")) {
-			if (typeof value === "string") localized = translateAgentDescription(value, translate);
+			if (typeof value === "string") {
+				localized = translateAgentDescription(value, translate, agentRow ? isBundledAgent(itemId) : bundledPreview);
+			}
 		} else if (agentPreview && field === "spans" && Array.isArray(value)) {
 			localized = mapPanelArray(value, span => {
 				const data = nativeProps(span);
 				if (typeof data?.t !== "string") return span;
-				const t = translateAgentDescription(data.t, translate);
+				const t = translateAgentDescription(data.t, translate, bundledPreview);
 				return t === data.t ? span : { ...data, t };
 			});
 		} else if (PANEL_TEXT_FIELDS[field] === true) {
@@ -985,9 +1213,8 @@ function translatePanelProps(
 			if (kind === "section" && panel === "agents" && key === "detail" && field === "head") continue;
 			if (field === "v" && (props.k === "Task" || props.k === "File" ||
 				(Array.isArray(props.k) && props.k.some(span => nativeProps(span)?.t === "Identifier")))) continue;
-			const parts = typeof value === "string" && props.role !== "omp.hub.activity.row"
-				? translatePanelParts(value, translate) : value;
-			if (field === "t" && props.s === "strong" && (PANEL_VALUE_LABELS[value] !== true || parts === value)) continue;
+			const strong = field === "t" && props.s === "strong";
+			if (strong && PANEL_VALUE_LABELS[value] !== true) continue;
 			if (field === "label" && valueItem && (props.mono === true || Array.isArray(value) ||
 				parentField === "list-items" ||
 				(itemId !== "new" && itemId !== "newRole" && itemId !== "newFallback"))) continue;
@@ -1000,10 +1227,19 @@ function translatePanelProps(
 				!(typeof value === "string" && value.endsWith(" subtree"))) continue;
 			if (parentField === "strip" && panel === "agents" && field === "label" &&
 				!(typeof value === "string" && / · (?:model|prewalk|advisor)$/.test(value))) continue;
-			localized = field === "t" && (props.s === "mono" || props.s === "path") ? value
-				: typeof value === "string" ? parts : translatePanelText(value, translate);
-			if ((field === "text" || field === "v" || field === "detail") && typeof value === "string" &&
-				PROSE_WORDS.test(value.replace(/["'—–]/g, " "))) localized = translatePanelParts(value, translate);
+			const activityRow = props.role === "omp.hub.activity.row";
+			// 只给整串补译。动态值、供应商分组和徽章不走在线词表。
+			const modelIdentifier = panel === "models" && (itemId?.startsWith("provider:") || parentField === "chips" ||
+				(typeof props.group === "string" && props.group.startsWith("provider:")));
+			const online = field !== "v" && field !== "k" && kind !== "badge" && parentField !== "badges" &&
+				!modelIdentifier && !itemId?.startsWith("role:") && !protectedText && props.s !== "strong" && !activityRow ? panel : undefined;
+			if (typeof value === "string") {
+				if (activityRow && !((field === "text" || field === "v" || field === "detail") &&
+					PROSE_WORDS.test(value.replace(/["'—–]/g, " ")))) continue;
+				localized = translatePanelParts(value, translate, online);
+			} else {
+				localized = translatePanelText(value, translate, online);
+			}
 		} else if (PANEL_CONTAINERS[field] === true && !(protectedText && field === "spans")) {
 			if (field === "facts") {
 				const facts = nativeProps(value);
@@ -1030,7 +1266,7 @@ function translatePanelProps(
 						const localized = translatePanelProps(rest, translate, undefined, undefined, undefined, panel);
 						return { ...localized, label };
 					}
-					const context = field === "level" ? field : field !== "items" && field !== "itemsAdd" ? undefined
+					const context = field === "level" || field === "badges" || field === "chips" ? field : field !== "items" && field !== "itemsAdd" ? undefined
 						: kind === "picker" ? field
 						: key === "recentActivity" || props.role === "omp.model-browser.list" ? "list-items" : undefined;
 					return translatePanelProps(child, translate, undefined, undefined, context, panel,
@@ -1044,32 +1280,39 @@ function translatePanelProps(
 	return out ?? props;
 }
 
-/** 整句先查；否则只替换词表里认得的单词，标识和路径原样保留。 */
-function translatePanelParts(text: string, translate: (text: string) => string): string {
+/** 先查安装版整句和模板，再查在线整句。逐词回退只用安装版。 */
+function translatePanelParts(text: string, translate: (text: string) => string, online?: NativePanel): string {
 	const whole = translate(text);
 	if (whole !== text) return whole;
+	if (online) {
+		const localized = localeExact(online, text);
+		if (localized !== text) return localized;
+	}
 	return text.replace(/[A-Za-z][A-Za-z-]*/g, word => translate(word));
 }
 
-function translatePanelText(text: unknown, translate: (text: string) => string): unknown {
+function translatePanelText(text: unknown, translate: (text: string) => string, panel?: NativePanel): unknown {
 	if (typeof text === "string") return translate(text);
 	if (!Array.isArray(text)) return text;
 	return mapPanelArray(text, span => {
 		const props = nativeProps(span);
-		return props ? translatePanelProps(props, translate) : span;
+		return props ? translatePanelProps(props, translate, undefined, undefined, undefined, panel) : span;
 	});
 }
 
-function translatePanelTree(value: unknown, inherited?: NativePanel): unknown {
+function translatePanelTree(value: unknown, inherited?: NativePanel, bundledPreview = false): unknown {
 	const node = nativeProps(value);
 	if (!node) return value;
 	const props = nativeProps(node.p);
-	const panel = identifyPanel(node.k, props) ?? inherited;
+	const rootPanel = identifyPanel(node.k, props);
+	const panel = rootPanel ?? inherited;
 	const kind = typeof node.k === "string" ? node.k : undefined;
 	const key = typeof node.id === "string" ? node.id.slice(node.id.lastIndexOf("/") + 1) : undefined;
-	const p = panel && props ? translatePanelProps(props, panelLookup(panel), kind, key, undefined, panel) : node.p;
+	if (rootPanel) bundledPreview = rootPanel === "agents" && isBundledAgent(props?.selected);
+	const p = panel && props
+		? translatePanelProps(props, panelLookup(panel), kind, key, undefined, panel, undefined, bundledPreview) : node.p;
 	const c = Array.isArray(node.c) && !(panel === "agents" && containsAgentText(kind, key, props))
-		? mapPanelArray(node.c, child => translatePanelTree(child, panel)) : node.c;
+		? mapPanelArray(node.c, child => translatePanelTree(child, panel, bundledPreview)) : node.c;
 	if (p === node.p && c === node.c) return value;
 	return { ...node, ...(p !== undefined ? { p } : {}), ...(c !== undefined ? { c } : {}) };
 }
@@ -1093,12 +1336,17 @@ export function localizeNativePanels(ops: unknown[], resolve: ResolveNativeNode)
 		const path = resolve(op[1]);
 		const node = path?.at(-1);
 		let panel: NativePanel | undefined;
+		let bundledPreview = false;
 		const delta = type === "set" ? nativeProps(op[2]) : undefined;
 		for (let i = (path?.length ?? 0) - 1; path && i >= 0; i--) {
 			const parent = path[i];
 			if (parent.kind !== "picker" && parent.kind !== "card" && parent.kind !== "overlay") continue;
-			panel = identifyPanel(parent.kind, nativeProps(parent.props?.()));
-			if (panel) break;
+			const props = nativeProps(parent.props?.());
+			panel = identifyPanel(parent.kind, props);
+			if (panel) {
+				bundledPreview = panel === "agents" && isBundledAgent(props?.selected);
+				break;
+			}
 		}
 		if (panel === "agents" && path!.slice(0, -1)
 			.some(parent => containsAgentText(parent.kind, parent.key?.(), nativeProps(parent.props?.())))) continue;
@@ -1106,7 +1354,7 @@ export function localizeNativePanels(ops: unknown[], resolve: ResolveNativeNode)
 			// 新子树可能挂在已有面板下，也可能是面板自己的根：树内会再按自身识别一次。
 			const root = nativeProps(op[4]);
 			if (root && identifyPanel(root.k, nativeProps(root.p))) openPanels.add(op[1]);
-			op[4] = translatePanelTree(op[4], panel);
+			op[4] = translatePanelTree(op[4], panel, bundledPreview);
 			continue;
 		}
 		if (!panel || !node) continue;
@@ -1116,7 +1364,7 @@ export function localizeNativePanels(ops: unknown[], resolve: ResolveNativeNode)
 		if (type === "set") {
 			if (delta) {
 				const context = current?.role === undefined || "role" in delta ? delta : { ...delta, role: current.role };
-				const localized = translatePanelProps(context, translate, node.kind, key, undefined, panel);
+				const localized = translatePanelProps(context, translate, node.kind, key, undefined, panel, undefined, bundledPreview);
 				if (localized !== context) {
 					if (context !== delta) delete localized.role;
 					op[2] = localized;
@@ -1128,7 +1376,7 @@ export function localizeNativePanels(ops: unknown[], resolve: ResolveNativeNode)
 			!(Array.isArray(current.head) && current.head.some(span => nativeProps(span)?.t === "whenToUse")) &&
 			!(node.kind === "text" && current.spans !== undefined)) {
 			// 英文与译文长度不同，不能沿用宿主在英文上计算的追加片段或偏移。
-			const localized = translatePanelProps(current, translate, node.kind, key, undefined, panel);
+			const localized = translatePanelProps(current, translate, node.kind, key, undefined, panel, undefined, bundledPreview);
 			op.splice(0, op.length, "text", op[1], "replace", localized.text);
 		}
 	}
@@ -1243,64 +1491,89 @@ function installSettingsPatches(): Promise<void> {
 	return settingsInstall;
 }
 
-interface SlashZhUi {
+interface OmpZhUi {
 	addAutocompleteProvider?: (factory: (current: unknown) => unknown) => void;
 	notify?: (message: string, kind?: string) => void;
 }
 
-interface SlashZhApi {
-	on?: (event: string, handler: (ev: unknown, ctx: { ui?: SlashZhUi }) => void | Promise<void>) => void;
+interface OmpZhContext {
+	ui?: OmpZhUi;
+	hasUI?: boolean;
+}
+
+interface OmpZhApi {
+	on?: (event: string, handler: (ev: unknown, ctx: OmpZhContext) => void | Promise<void>) => void;
 	registerCommand?: (
 		name: string,
 		options: {
 			description?: string;
-			handler: (args: string, ctx: { ui?: SlashZhUi }) => void | Promise<void>;
+			handler: (args: string, ctx: OmpZhContext) => void | Promise<void>;
 		},
 	) => void;
 }
 
-export default function ompSlashZh(pi: unknown): void {
+export default function ompZh(pi: unknown): void {
 	if (typeof pi !== "object" || pi === null) return;
 	// 宿主保证传入扩展 API；只取用到的两个注册方法，缺失则静默跳过。
-	const api = pi as SlashZhApi;
+	const api = pi as OmpZhApi;
 	const settingsCount = loadSettingsDict();
 	void installSettingsPatches();
 	let applied = 0;
 
 	api.on?.("session_start", (_ev, ctx) => {
+		loadActiveLocale();
 		void installSettingsPatches();
+		if (ctx?.hasUI === false || typeof ctx?.ui?.addAutocompleteProvider !== "function") return;
 		try {
-			const add = ctx?.ui?.addAutocompleteProvider;
-			if (typeof add !== "function") return;
-			add((current: unknown) => {
+			ctx.ui.addAutocompleteProvider((current: unknown) => {
 				applied++;
 				return wrapProvider(current);
 			});
 		} catch {
 			// RPC / ACP / print 模式没有补全 UI，直接跳过。
+			return;
+		}
+		if (process.env.OMP_ZH_AUTO_UPDATE !== "0") {
+			void checkLocale(false).then(result => {
+				if (result.kind === "downloaded") {
+					ctx.ui?.notify?.(`[omp-zh] 已下载词表 ${result.revision}，重启会话后生效`, "info");
+				}
+			}).catch(() => {});
 		}
 	});
 
-	api.registerCommand?.("slash-zh", {
-		description: "命令菜单与设置汉化：状态与自检",
+	api.registerCommand?.("omp-zh", {
+		description: "界面汉化：状态、自检与词表更新",
 		handler: async (args: string, ctx) => {
 			const cmd = String(args ?? "").trim();
+			if (cmd === "update") {
+				if (ctx.hasUI === false || typeof ctx.ui?.notify !== "function") return;
+				const result = await checkLocale(true);
+				if (result.kind === "downloaded") {
+					ctx.ui.notify(`[omp-zh] 已下载词表 ${result.revision}，重启会话后生效`, "info");
+				} else if (result.kind === "unchanged") {
+					ctx.ui.notify("[omp-zh] 没有新版本", "info");
+				} else {
+					ctx.ui.notify("[omp-zh] 更新失败，继续使用现有词表", "warning");
+				}
+				return;
+			}
 			if (cmd.startsWith("test ")) {
 				const source = cmd.slice(5);
 				const hit = zhText(source);
-				ctx.ui?.notify?.(`[slash-zh] ${hit === source ? "未命中，回退英文" : "命中"}：${hit}`, "info");
+				ctx.ui?.notify?.(`[omp-zh] ${hit === source ? "未命中，回退英文" : "命中"}：${hit}`, "info");
 				return;
 			}
 			if (cmd.startsWith("settings ")) {
 				const source = cmd.slice(9);
 				const hit = settingsExact(source);
-				ctx.ui?.notify?.(`[slash-zh] ${hit === source ? "未命中，回退英文" : "命中"}：${hit}`, "info");
+				ctx.ui?.notify?.(`[omp-zh] ${hit === source ? "未命中，回退英文" : "命中"}：${hit}`, "info");
 				return;
 			}
 			if (cmd === "settings-misses") {
 				const path = settingsMissFilePath();
 				ctx.ui?.notify?.(
-					`[slash-zh] 设置未命中 ${settingsMisses.size} 条${path ? ` → ${path}` : "（仅内存记录）"}`,
+					`[omp-zh] 设置未命中 ${settingsMisses.size} 条${path ? ` → ${path}` : "（仅内存记录）"}`,
 					"info",
 				);
 				return;
@@ -1308,13 +1581,13 @@ export default function ompSlashZh(pi: unknown): void {
 			if (cmd === "misses") {
 				const path = missFilePath();
 				ctx.ui?.notify?.(
-					`[slash-zh] 未命中 ${misses.size} 条${path ? ` → ${path}` : "（仅内存记录）"}`,
+					`[omp-zh] 未命中 ${misses.size} 条${path ? ` → ${path}` : "（仅内存记录）"}`,
 					"info",
 				);
 				return;
 			}
 			ctx.ui?.notify?.(
-				`[slash-zh] on · 命令 ${Object.keys(COMMAND_ZH).length} 条 · 设置 ${settingsCount} 条 · 设置 patch ${settingsPatches.length} 个 · provider 包装 ${applied} 次 · 未命中 ${misses.size} 条 · 设置未命中 ${settingsMisses.size} 条`,
+				`[omp-zh] on · 命令 ${Object.keys(COMMAND_ZH).length} 条 · 设置 ${settingsCount} 条 · 设置 patch ${settingsPatches.length} 个 · provider 包装 ${applied} 次 · 未命中 ${misses.size} 条 · 设置未命中 ${settingsMisses.size} 条`,
 				"info",
 			);
 		},

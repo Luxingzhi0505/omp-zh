@@ -1,4 +1,4 @@
-# omp-slash-zh
+# omp-zh
 
 **oh-my-pi（omp）19.4 的运行时简体中文扩展**：汉化 `/` 命令菜单、OMP 设置，以及 Tern 原生模型和智能体面板。
 
@@ -22,12 +22,12 @@
 把以下文件复制到 `~/.omp/agent/extensions/`：
 
 ```text
-extensions/omp-slash-zh.ts
-extensions/omp-slash-zh.settings.json
-extensions/omp-slash-zh.settings-extra.json
-extensions/omp-slash-zh.models.json
-extensions/omp-slash-zh.agents.json
-extensions/omp-slash-zh.agent-activity.json
+extensions/omp-zh.ts
+extensions/omp-zh.settings.json
+extensions/omp-zh.settings-extra.json
+extensions/omp-zh.models.json
+extensions/omp-zh.agents.json
+extensions/omp-zh.agent-activity.json
 ```
 
 Windows：
@@ -42,6 +42,8 @@ macOS / Linux / Git Bash：
 ./scripts/install.sh
 ```
 
+从旧版 `omp-slash-zh` 升级时，安装脚本会把旧入口移到 `~/.omp/agent/omp-slash-zh.ts.disabled`，避免新旧扩展同时加载，不删除旧文件。手动安装时请先把 `omp-slash-zh.ts` 移出扩展目录。新版使用新缓存目录，首次检查时会重新下载词表。
+
 重启 Tern 或 omp 会话后生效。
 
 ### 验证
@@ -49,13 +51,13 @@ macOS / Linux / Git Bash：
 在 omp 里运行：
 
 ```text
-/slash-zh
+/omp-zh
 ```
 
 应看到类似：
 
 ```text
-[slash-zh] on · 命令 252 条 · 设置 2696 条 · 设置 patch 2 个 · provider 包装 1 次 · 未命中 0 条 · 设置未命中 0 条
+[omp-zh] on · 命令 252 条 · 设置 2696 条 · 设置 patch 2 个 · provider 包装 1 次 · 未命中 0 条 · 设置未命中 0 条
 ```
 
 - `provider 包装 0 次`：当前是 RPC / print 模式，没有补全 UI；
@@ -64,11 +66,14 @@ macOS / Linux / Git Bash：
 其他子命令：
 
 ```text
-/slash-zh test <英文原文>        # 测试命令字典
-/slash-zh settings <英文原文>    # 测试设置字典
-/slash-zh misses                 # 命令未命中数量与文件位置
-/slash-zh settings-misses        # 设置未命中数量与文件位置
+/omp-zh test <英文原文>        # 测试命令字典
+/omp-zh settings <英文原文>    # 测试设置字典
+/omp-zh misses                 # 命令未命中数量与文件位置
+/omp-zh settings-misses        # 设置未命中数量与文件位置
+/omp-zh update                 # 立即检查词表更新
 ```
+
+有补全界面的会话默认每天最多检查一次词表更新。下载成功会提示重启；翻译从下次会话起生效。离线或下载失败时继续使用最近有效词表。设 `OMP_ZH_AUTO_UPDATE=0` 可关闭后台检查，仍可手动运行 `/omp-zh update`。只下载经过审阅的静态词表，不更新扩展代码，也不上传会话内容。
 
 ## 工作原理
 
@@ -89,25 +94,34 @@ macOS / Linux / Git Bash：
 删除 `~/.omp/agent/extensions/` 下的：
 
 ```text
-omp-slash-zh.ts
-omp-slash-zh.settings.json
-omp-slash-zh.settings-extra.json
-omp-slash-zh.models.json
-omp-slash-zh.agents.json
-omp-slash-zh.agent-activity.json
+omp-zh.ts
+omp-zh.settings.json
+omp-zh.settings-extra.json
+omp-zh.models.json
+omp-zh.agents.json
+omp-zh.agent-activity.json
 ```
 
-以及生成的 `omp-slash-zh.misses.txt`、`omp-slash-zh.settings-misses.txt`。
+以及生成的 `omp-zh.misses.txt`、`omp-zh.settings-misses.txt`，和 `~/.omp/agent/cache/omp-zh/` 中的词表缓存。
 
 ## 开发与测试
 
-需要 Node.js 22+（使用内置 TypeScript 类型擦除）：
+需要 Node.js 24：
 
 ```bash
+npm ci
 npm test
 ```
 
 测试会使用临时 HOME，不会写入真实扩展目录。
+
+## 跟进 omp 新版本
+
+默认分支每 6 小时查询一次 npm 的稳定版；维护者也可手动指定稳定版本。巡检只生成报告 PR 和完整的 `gaps.json`、`gaps.md` 工作流产物，不翻译、不自动批准或合并。仓库需允许 GitHub Actions 创建 PR；权限不足会失败，产物仍可下载。
+
+1. 在报告 PR 里审阅 `missing`。可用现有 omp 会话按分区批量审译，把原文和来源位置连同[不汉化清单](不汉化清单.md)交给它；不需向 CI 提供模型密钥，也不上传会话。
+2. 在同一 PR 提交译文。静态补译写入 `catalog/updates.json` 对应分区，增加 `revision`，并用对应菜单或面板确认命中。合并到 `main` 即发布；回滚也用更高修订号提交旧内容。动态模板和随安装版发布的译文写入现有词表。`needs-hook` 先补显示路径和交互回归测试，不可直接当成已覆盖。
+3. 审完再合并版本标记。如需带着未解决项推进版本，把这些项连同原来源存入 `catalog/pending-gaps.json`，让下次报告继续跟踪。`keep` 不需要补译。
 
 ## 数据来源与许可
 

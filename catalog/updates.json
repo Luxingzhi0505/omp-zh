@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "revision": 1,
+  "translations": {
+    "commands": {},
+    "settings": {},
+    "models": {},
+    "agents": {},
+    "agent-activity": {}
+  }
+}
