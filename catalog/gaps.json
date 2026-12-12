@@ -1,0 +1,240 @@
+{
+  "from": "19.4.11",
+  "to": "19.5.1",
+  "entries": [
+    {
+      "scope": "commands",
+      "field": "description",
+      "text": "Disable this mode",
+      "sources": [
+        "pi-coding-agent/src/slash-commands/builtin-modes.ts:158"
+      ],
+      "status": "needs-hook"
+    },
+    {
+      "scope": "commands",
+      "field": "description",
+      "text": "Enable this mode",
+      "sources": [
+        "pi-coding-agent/src/slash-commands/builtin-modes.ts:158"
+      ],
+      "status": "needs-hook"
+    },
+    {
+      "scope": "settings",
+      "field": "description",
+      "text": "Let the model pick one engine from your web search chain per request. A picked engine does not fall back to the rest of the chain.",
+      "sources": [
+        "pi-coding-agent/src/session/settings.ts:1605"
+      ],
+      "status": "missing"
+    },
+    {
+      "scope": "settings",
+      "field": "description",
+      "text": "Maximum concurrent LLM requests per provider id (for example \"openai\" or \"anthropic\"), shared across local OMP processes with this config root. Omitted providers use their auth rule's cap, if any, and are otherwise unlimited; an entry may lower that cap but never raise it.",
+      "sources": [
+        "pi-coding-agent/src/session/settings.ts:253"
+      ],
+      "status": "missing"
+    },
+    {
+      "scope": "settings",
+      "field": "description",
+      "text": "Select the edit tool variant (sloppy, replace, patch, hashline, or apply_patch); magic takes described changes that a fast model writes; none removes the edit tool and keeps bash enabled",
+      "sources": [
+        "pi-coding-agent/src/edit/settings.ts:56"
+      ],
+      "status": "missing"
+    },
+    {
+      "scope": "settings",
+      "field": "description",
+      "text": "When Claude refuses a request, save the request and the reply streamed before the refusal to ~/.omp/logs/http-400-requests/ (kept 7 days, 64 MB total); the error names the file",
+      "sources": [
+        "pi-coding-agent/src/session/settings.ts:1091"
+      ],
+      "status": "missing"
+    },
+    {
+      "scope": "settings",
+      "field": "label",
+      "text": "Model Picks Search Engine",
+      "sources": [
+        "pi-coding-agent/src/session/settings.ts:1603"
+      ],
+      "status": "missing"
+    },
+    {
+      "scope": "settings",
+      "field": "label",
+      "text": "Save Refused Requests",
+      "sources": [
+        "pi-coding-agent/src/session/settings.ts:1089"
+      ],
+      "status": "missing"
+    },
+    {
+      "scope": "unrouted",
+      "field": "description",
+      "text": "Enter a positive number up to the plan limit of {0}. Decimals round down. Clear the field to use the plan limit.",
+      "sources": [
+        "pi-coding-agent/src/ui/overlays/settings/provider-limits.tsx:179"
+      ],
+      "status": "needs-hook"
+    },
+    {
+      "scope": "unrouted",
+      "field": "description",
+      "text": "Select a provider, enter a positive number to cap concurrent LLM requests, or clear it to remove your limit (a plan limit still applies).",
+      "sources": [
+        "pi-coding-agent/src/ui/overlays/settings/provider-limits.tsx:192"
+      ],
+      "status": "needs-hook"
+    },
+    {
+      "scope": "unrouted",
+      "field": "detail",
+      "text": "Remove every limit you set; plan limits still apply",
+      "sources": [
+        "pi-coding-agent/src/ui/overlays/settings/provider-limits.tsx:85"
+      ],
+      "status": "needs-hook"
+    },
+    {
+      "scope": "unrouted",
+      "field": "label",
+      "text": "Cancel job",
+      "sources": [
+        "pi-coding-agent/src/ui/dock/jobs.tsx:189"
+      ],
+      "status": "needs-hook"
+    },
+    {
+      "scope": "unrouted",
+      "field": "label",
+      "text": "Show job details",
+      "sources": [
+        "pi-coding-agent/src/ui/dock/jobs.tsx:188"
+      ],
+      "status": "needs-hook"
+    },
+    {
+      "scope": "unrouted",
+      "field": "label",
+      "text": "shared context",
+      "sources": [
+        "pi-coding-agent/src/ui/transcript/messages/summaries.tsx:181"
+      ],
+      "status": "needs-hook"
+    },
+    {
+      "scope": "unrouted",
+      "field": "showStatus",
+      "text": "/{0} is host-only during a collab session",
+      "sources": [
+        "pi-coding-agent/src/slash-commands/builtin-registry.ts:235"
+      ],
+      "status": "needs-hook"
+    },
+    {
+      "scope": "unrouted",
+      "field": "showStatus",
+      "text": "{0} queued for when the agent yields",
+      "sources": [
+        "pi-coding-agent/src/slash-commands/builtin-lifecycle.ts:166"
+      ],
+      "status": "needs-hook"
+    },
+    {
+      "scope": "unrouted",
+      "field": "t",
+      "text": "Shared context",
+      "sources": [
+        "pi-coding-agent/src/ui/transcript/messages/summaries.tsx:179"
+      ],
+      "status": "needs-hook"
+    },
+    {
+      "scope": "unrouted",
+      "field": "t",
+      "text": "[{0}: {1}k tokens]",
+      "sources": [
+        "pi-coding-agent/src/ui/overlays/pickers/tree-selector.tsx:207"
+      ],
+      "status": "needs-hook"
+    },
+    {
+      "scope": "unrouted",
+      "field": "t",
+      "text": "tan",
+      "sources": [
+        "pi-coding-agent/src/ui/fleet/tangent.tsx:76"
+      ],
+      "status": "needs-hook"
+    },
+    {
+      "scope": "unrouted",
+      "field": "t",
+      "text": "{0} tokens",
+      "sources": [
+        "pi-coding-agent/src/ui/transcript/messages/summaries.tsx:104"
+      ],
+      "status": "needs-hook"
+    },
+    {
+      "scope": "unrouted",
+      "field": "title",
+      "text": "Back to Main",
+      "sources": [
+        "pi-coding-agent/src/ui/fleet/tangent.tsx:216"
+      ],
+      "status": "needs-hook"
+    },
+    {
+      "scope": "unrouted",
+      "field": "title",
+      "text": "Message {0}",
+      "sources": [
+        "pi-coding-agent/src/ui/fleet/tangent.tsx:216"
+      ],
+      "status": "needs-hook"
+    },
+    {
+      "scope": "unrouted",
+      "field": "title",
+      "text": "Messaging tangent {0} · back to Main  {1}",
+      "sources": [
+        "pi-coding-agent/src/ui/composer/composer.tsx:2880"
+      ],
+      "status": "needs-hook"
+    },
+    {
+      "scope": "unrouted",
+      "field": "title",
+      "text": "Show this tangent",
+      "sources": [
+        "pi-coding-agent/src/ui/fleet/tangent.tsx:184"
+      ],
+      "status": "needs-hook"
+    },
+    {
+      "scope": "unrouted",
+      "field": "title",
+      "text": "{0} branches here",
+      "sources": [
+        "pi-coding-agent/src/ui/overlays/pickers/rewind-selector.tsx:831"
+      ],
+      "status": "needs-hook"
+    },
+    {
+      "scope": "unrouted",
+      "field": "title",
+      "text": "{0}{1} on send{2} · ⌫ at start or click to cancel",
+      "sources": [
+        "pi-coding-agent/src/ui/composer/composer.tsx:2920"
+      ],
+      "status": "needs-hook"
+    }
+  ]
+}
