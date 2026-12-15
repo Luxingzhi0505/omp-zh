@@ -1,0 +1,600 @@
+{
+  "from": "19.4.11",
+  "to": "19.6.1",
+  "entries": [
+    {
+      "scope": "commands",
+      "field": "description",
+      "text": "Disable this mode",
+      "sources": [
+        "pi-coding-agent/src/slash-commands/builtin-modes.ts:163"
+      ],
+      "status": "needs-hook"
+    },
+    {
+      "scope": "commands",
+      "field": "description",
+      "text": "Enable this mode",
+      "sources": [
+        "pi-coding-agent/src/slash-commands/builtin-modes.ts:163"
+      ],
+      "status": "needs-hook"
+    },
+    {
+      "scope": "commands",
+      "field": "description",
+      "text": "Leave the current preset for the configured role models",
+      "sources": [
+        "pi-coding-agent/src/slash-commands/builtin-modes.ts:725"
+      ],
+      "status": "needs-hook"
+    },
+    {
+      "scope": "commands",
+      "field": "description",
+      "text": "Toggle precise mode (auto-continues when Jev detects cut corners)",
+      "sources": [
+        "pi-coding-agent/src/slash-commands/builtin-modes.ts:375"
+      ],
+      "status": "missing"
+    },
+    {
+      "scope": "settings",
+      "field": "description",
+      "text": "Cache-read tokens",
+      "sources": [
+        "pi-coding-agent/src/modes/settings.ts:1006"
+      ],
+      "status": "missing"
+    },
+    {
+      "scope": "settings",
+      "field": "description",
+      "text": "How long this API call took",
+      "sources": [
+        "pi-coding-agent/src/modes/settings.ts:1003"
+      ],
+      "status": "missing"
+    },
+    {
+      "scope": "settings",
+      "field": "description",
+      "text": "Let extensions enter and exit plan, vibe, precise, goal, and loop modes via ctx.sessionModes.set(); reading mode state stays available",
+      "sources": [
+        "pi-coding-agent/src/extensibility/settings.ts:174"
+      ],
+      "status": "missing"
+    },
+    {
+      "scope": "settings",
+      "field": "description",
+      "text": "Let the model pick one engine from your web search chain per request. A picked engine does not fall back to the rest of the chain.",
+      "sources": [
+        "pi-coding-agent/src/session/settings.ts:1605"
+      ],
+      "status": "missing"
+    },
+    {
+      "scope": "settings",
+      "field": "description",
+      "text": "Maximum concurrent LLM requests per provider id (for example \"openai\" or \"anthropic\"), shared across local OMP processes with this config root. Omitted providers use their auth rule's cap, if any, and are otherwise unlimited; an entry may lower that cap but never raise it.",
+      "sources": [
+        "pi-coding-agent/src/session/settings.ts:253"
+      ],
+      "status": "missing"
+    },
+    {
+      "scope": "settings",
+      "field": "description",
+      "text": "Maximum reasoning effort allowed for the task tool's per-spawn effort hint or a per-call model. An explicit `:level` is clamped to the highest supported effort at or below this ceiling, and an omitted `:level` inherits the agent's thinking level capped at this value; cold revival re-applies the cap. Unset, `:inherit` and `:off` keep their existing meaning. A per-call model must support an effort at or below this ceiling; even `max` excludes persistent mode.",
+      "sources": [
+        "pi-coding-agent/src/task/settings.ts:723"
+      ],
+      "status": "missing"
+    },
+    {
+      "scope": "settings",
+      "field": "description",
+      "text": "Output tokens per second",
+      "sources": [
+        "pi-coding-agent/src/modes/settings.ts:1008"
+      ],
+      "status": "missing"
+    },
+    {
+      "scope": "settings",
+      "field": "description",
+      "text": "Prompt and output tokens of every request",
+      "sources": [
+        "pi-coding-agent/src/modes/settings.ts:999"
+      ],
+      "status": "missing"
+    },
+    {
+      "scope": "settings",
+      "field": "description",
+      "text": "Prompt to this request (Δ)",
+      "sources": [
+        "pi-coding-agent/src/modes/settings.ts:1002"
+      ],
+      "status": "missing"
+    },
+    {
+      "scope": "settings",
+      "field": "description",
+      "text": "Prompt to yield, tool calls included",
+      "sources": [
+        "pi-coding-agent/src/modes/settings.ts:998"
+      ],
+      "status": "missing"
+    },
+    {
+      "scope": "settings",
+      "field": "description",
+      "text": "Prompt tokens, cache writes included",
+      "sources": [
+        "pi-coding-agent/src/modes/settings.ts:1004"
+      ],
+      "status": "missing"
+    },
+    {
+      "scope": "settings",
+      "field": "description",
+      "text": "Reasoning depth or mode for thinking-capable models",
+      "sources": [
+        "pi-coding-agent/src/session/settings.ts:291"
+      ],
+      "status": "missing"
+    },
+    {
+      "scope": "settings",
+      "field": "description",
+      "text": "Select the edit tool variant (sloppy, replace, patch, hashline, or apply_patch); magic takes described changes that a fast model writes; none removes the edit tool and keeps bash enabled",
+      "sources": [
+        "pi-coding-agent/src/edit/settings.ts:56"
+      ],
+      "status": "missing"
+    },
+    {
+      "scope": "settings",
+      "field": "description",
+      "text": "Show usage under assistant replies; Usage Items picks what they hold",
+      "sources": [
+        "pi-coding-agent/src/modes/settings.ts:981"
+      ],
+      "status": "missing"
+    },
+    {
+      "scope": "settings",
+      "field": "description",
+      "text": "Time to first token",
+      "sources": [
+        "pi-coding-agent/src/modes/settings.ts:1007"
+      ],
+      "status": "missing"
+    },
+    {
+      "scope": "settings",
+      "field": "description",
+      "text": "Turn items draw one line under the answer that ends a turn; request items draw a row under each request",
+      "sources": [
+        "pi-coding-agent/src/modes/settings.ts:995"
+      ],
+      "status": "missing"
+    },
+    {
+      "scope": "settings",
+      "field": "description",
+      "text": "What this API call cost",
+      "sources": [
+        "pi-coding-agent/src/modes/settings.ts:1009"
+      ],
+      "status": "missing"
+    },
+    {
+      "scope": "settings",
+      "field": "description",
+      "text": "When Claude refuses a request, save the request and the reply streamed before the refusal to ~/.omp/logs/http-400-requests/ (kept 7 days, 64 MB total); the error names the file",
+      "sources": [
+        "pi-coding-agent/src/session/settings.ts:1091"
+      ],
+      "status": "missing"
+    },
+    {
+      "scope": "settings",
+      "field": "description",
+      "text": "When the request finished",
+      "sources": [
+        "pi-coding-agent/src/modes/settings.ts:1001"
+      ],
+      "status": "missing"
+    },
+    {
+      "scope": "settings",
+      "field": "label",
+      "text": "Model Picks Search Engine",
+      "sources": [
+        "pi-coding-agent/src/session/settings.ts:1603"
+      ],
+      "status": "missing"
+    },
+    {
+      "scope": "settings",
+      "field": "label",
+      "text": "Request TTFT",
+      "sources": [
+        "pi-coding-agent/src/modes/settings.ts:1007"
+      ],
+      "status": "missing"
+    },
+    {
+      "scope": "settings",
+      "field": "label",
+      "text": "Request cache",
+      "sources": [
+        "pi-coding-agent/src/modes/settings.ts:1006"
+      ],
+      "status": "missing"
+    },
+    {
+      "scope": "settings",
+      "field": "label",
+      "text": "Request cost",
+      "sources": [
+        "pi-coding-agent/src/modes/settings.ts:1009"
+      ],
+      "status": "missing"
+    },
+    {
+      "scope": "settings",
+      "field": "label",
+      "text": "Request delta",
+      "sources": [
+        "pi-coding-agent/src/modes/settings.ts:1002"
+      ],
+      "status": "missing"
+    },
+    {
+      "scope": "settings",
+      "field": "label",
+      "text": "Request duration",
+      "sources": [
+        "pi-coding-agent/src/modes/settings.ts:1003"
+      ],
+      "status": "missing"
+    },
+    {
+      "scope": "settings",
+      "field": "label",
+      "text": "Request input",
+      "sources": [
+        "pi-coding-agent/src/modes/settings.ts:1004"
+      ],
+      "status": "missing"
+    },
+    {
+      "scope": "settings",
+      "field": "label",
+      "text": "Request output",
+      "sources": [
+        "pi-coding-agent/src/modes/settings.ts:1005"
+      ],
+      "status": "missing"
+    },
+    {
+      "scope": "settings",
+      "field": "label",
+      "text": "Request speed",
+      "sources": [
+        "pi-coding-agent/src/modes/settings.ts:1008"
+      ],
+      "status": "missing"
+    },
+    {
+      "scope": "settings",
+      "field": "label",
+      "text": "Request time",
+      "sources": [
+        "pi-coding-agent/src/modes/settings.ts:1001"
+      ],
+      "status": "missing"
+    },
+    {
+      "scope": "settings",
+      "field": "label",
+      "text": "Save Refused Requests",
+      "sources": [
+        "pi-coding-agent/src/session/settings.ts:1089"
+      ],
+      "status": "missing"
+    },
+    {
+      "scope": "settings",
+      "field": "label",
+      "text": "Turn cost",
+      "sources": [
+        "pi-coding-agent/src/modes/settings.ts:1000"
+      ],
+      "status": "missing"
+    },
+    {
+      "scope": "settings",
+      "field": "label",
+      "text": "Turn time",
+      "sources": [
+        "pi-coding-agent/src/modes/settings.ts:998"
+      ],
+      "status": "missing"
+    },
+    {
+      "scope": "settings",
+      "field": "label",
+      "text": "Turn tokens",
+      "sources": [
+        "pi-coding-agent/src/modes/settings.ts:999"
+      ],
+      "status": "missing"
+    },
+    {
+      "scope": "settings",
+      "field": "label",
+      "text": "Usage Items",
+      "sources": [
+        "pi-coding-agent/src/modes/settings.ts:993"
+      ],
+      "status": "missing"
+    },
+    {
+      "scope": "settings",
+      "field": "label",
+      "text": "Usage Lines",
+      "sources": [
+        "pi-coding-agent/src/modes/settings.ts:980"
+      ],
+      "status": "missing"
+    },
+    {
+      "scope": "unrouted",
+      "field": "description",
+      "text": "Enter a positive number up to the plan limit of {0}. Decimals round down. Clear the field to use the plan limit.",
+      "sources": [
+        "pi-coding-agent/src/ui/overlays/settings/provider-limits.tsx:179"
+      ],
+      "status": "needs-hook"
+    },
+    {
+      "scope": "unrouted",
+      "field": "description",
+      "text": "Select a provider, enter a positive number to cap concurrent LLM requests, or clear it to remove your limit (a plan limit still applies).",
+      "sources": [
+        "pi-coding-agent/src/ui/overlays/settings/provider-limits.tsx:192"
+      ],
+      "status": "needs-hook"
+    },
+    {
+      "scope": "unrouted",
+      "field": "detail",
+      "text": "Remove every limit you set; plan limits still apply",
+      "sources": [
+        "pi-coding-agent/src/ui/overlays/settings/provider-limits.tsx:85"
+      ],
+      "status": "needs-hook"
+    },
+    {
+      "scope": "unrouted",
+      "field": "label",
+      "text": "Cancel job",
+      "sources": [
+        "pi-coding-agent/src/ui/dock/jobs.tsx:189"
+      ],
+      "status": "needs-hook"
+    },
+    {
+      "scope": "unrouted",
+      "field": "label",
+      "text": "Load more…",
+      "sources": [
+        "pi-coding-agent/src/ui/overlays/pickers/search-selector.tsx:233"
+      ],
+      "status": "needs-hook"
+    },
+    {
+      "scope": "unrouted",
+      "field": "label",
+      "text": "Loading more…",
+      "sources": [
+        "pi-coding-agent/src/ui/overlays/pickers/search-selector.tsx:233"
+      ],
+      "status": "needs-hook"
+    },
+    {
+      "scope": "unrouted",
+      "field": "label",
+      "text": "Show job details",
+      "sources": [
+        "pi-coding-agent/src/ui/dock/jobs.tsx:188"
+      ],
+      "status": "needs-hook"
+    },
+    {
+      "scope": "unrouted",
+      "field": "label",
+      "text": "shared context",
+      "sources": [
+        "pi-coding-agent/src/ui/transcript/messages/summaries.tsx:183"
+      ],
+      "status": "needs-hook"
+    },
+    {
+      "scope": "unrouted",
+      "field": "message",
+      "text": "Usage: /modelpreset [list | save <name> | switch <name> | clear | delete <name>]",
+      "sources": [
+        "pi-coding-agent/src/slash-commands/builtin-modes.ts:912"
+      ],
+      "status": "needs-hook"
+    },
+    {
+      "scope": "unrouted",
+      "field": "message",
+      "text": "Usage: /modelpreset clear",
+      "sources": [
+        "pi-coding-agent/src/slash-commands/builtin-modes.ts:901"
+      ],
+      "status": "needs-hook"
+    },
+    {
+      "scope": "unrouted",
+      "field": "showStatus",
+      "text": "/{0} is host-only during a collab session",
+      "sources": [
+        "pi-coding-agent/src/slash-commands/builtin-registry.ts:235"
+      ],
+      "status": "needs-hook"
+    },
+    {
+      "scope": "unrouted",
+      "field": "showStatus",
+      "text": "{0} queued for when the agent yields",
+      "sources": [
+        "pi-coding-agent/src/slash-commands/builtin-lifecycle.ts:167"
+      ],
+      "status": "needs-hook"
+    },
+    {
+      "scope": "unrouted",
+      "field": "span",
+      "text": "Precise",
+      "sources": [
+        "pi-coding-agent/src/ui/status/segments.ts:331"
+      ],
+      "status": "needs-hook"
+    },
+    {
+      "scope": "unrouted",
+      "field": "span",
+      "text": "{0}% used",
+      "sources": [
+        "pi-coding-agent/src/ui/status/segments.ts:585"
+      ],
+      "status": "needs-hook"
+    },
+    {
+      "scope": "unrouted",
+      "field": "t",
+      "text": "Precise",
+      "sources": [
+        "pi-coding-agent/src/ui/status/segments.ts:334"
+      ],
+      "status": "needs-hook"
+    },
+    {
+      "scope": "unrouted",
+      "field": "t",
+      "text": "Shared context",
+      "sources": [
+        "pi-coding-agent/src/ui/transcript/messages/summaries.tsx:181"
+      ],
+      "status": "needs-hook"
+    },
+    {
+      "scope": "unrouted",
+      "field": "t",
+      "text": "[model preset: none]",
+      "sources": [
+        "pi-coding-agent/src/ui/overlays/pickers/tree-selector.tsx:221"
+      ],
+      "status": "needs-hook"
+    },
+    {
+      "scope": "unrouted",
+      "field": "t",
+      "text": "[model preset: {0}{1}]",
+      "sources": [
+        "pi-coding-agent/src/ui/overlays/pickers/tree-selector.tsx:224"
+      ],
+      "status": "needs-hook"
+    },
+    {
+      "scope": "unrouted",
+      "field": "t",
+      "text": "[{0}: {1}k tokens]",
+      "sources": [
+        "pi-coding-agent/src/ui/overlays/pickers/tree-selector.tsx:208"
+      ],
+      "status": "needs-hook"
+    },
+    {
+      "scope": "unrouted",
+      "field": "t",
+      "text": "tan",
+      "sources": [
+        "pi-coding-agent/src/ui/fleet/tangent.tsx:79"
+      ],
+      "status": "needs-hook"
+    },
+    {
+      "scope": "unrouted",
+      "field": "t",
+      "text": "{0} tokens",
+      "sources": [
+        "pi-coding-agent/src/ui/transcript/messages/summaries.tsx:106"
+      ],
+      "status": "needs-hook"
+    },
+    {
+      "scope": "unrouted",
+      "field": "title",
+      "text": "Back to Main",
+      "sources": [
+        "pi-coding-agent/src/ui/fleet/tangent.tsx:220"
+      ],
+      "status": "needs-hook"
+    },
+    {
+      "scope": "unrouted",
+      "field": "title",
+      "text": "Message {0}",
+      "sources": [
+        "pi-coding-agent/src/ui/fleet/tangent.tsx:220"
+      ],
+      "status": "needs-hook"
+    },
+    {
+      "scope": "unrouted",
+      "field": "title",
+      "text": "Messaging tangent {0} · back to Main  {1}",
+      "sources": [
+        "pi-coding-agent/src/ui/composer/composer.tsx:3047"
+      ],
+      "status": "needs-hook"
+    },
+    {
+      "scope": "unrouted",
+      "field": "title",
+      "text": "Show this tangent",
+      "sources": [
+        "pi-coding-agent/src/ui/fleet/tangent.tsx:188"
+      ],
+      "status": "needs-hook"
+    },
+    {
+      "scope": "unrouted",
+      "field": "title",
+      "text": "{0} branches here",
+      "sources": [
+        "pi-coding-agent/src/ui/overlays/pickers/rewind-selector.tsx:831"
+      ],
+      "status": "needs-hook"
+    },
+    {
+      "scope": "unrouted",
+      "field": "title",
+      "text": "{0}{1} on send{2} · ⌫ at start or click to cancel",
+      "sources": [
+        "pi-coding-agent/src/ui/composer/composer.tsx:3087"
+      ],
+      "status": "needs-hook"
+    }
+  ]
+}
