@@ -48,14 +48,14 @@ function contextText(text: string): string {
 	const exact = contextLabels[text];
 	if (exact) return exact;
 	return text
-		.replace(/^ of (.+) tokens · (.+)$/, ' / $1 词元 · $2')
+		.replace(/^ of (.+) tokens · (.+)$/, ' / $1 token · $2')
 		.replace(/^(.+) left before auto-compaction at (.+)$/, '距 $2 自动压缩还剩 $1')
 		.replace(/^Past auto-compaction at (.+)$/, '已超过 $1 自动压缩阈值')
 		.replace(/^(.+) free$/, '剩余 $1')
-		.replace(/^Auto-compaction at (.+) · (.+) tokens$/, '$1 时自动压缩 · $2 词元')
+		.replace(/^Auto-compaction at (.+) · (.+) tokens$/, '$1 时自动压缩 · $2 token')
 		.replace(/^Context usage by category$/, '按分类显示上下文用量')
 		.replace(/^(Free space|Autocompact buffer|System Prompt|Instruction Files|Skills|Built-in Tools|Custom Tools|User \/ Developer Messages|Assistant Messages|Assistant Thinking|Tool Calls|Tool Output) · (.+) tokens \((.+)\)$/, (_, label, amount, share) =>
-			`${contextLabels[label] ?? (label === 'Free space' ? '可用空间' : '自动压缩缓冲区')} · ${amount} 词元（${share}）`);
+			`${contextLabels[label] ?? (label === 'Free space' ? '可用空间' : '自动压缩缓冲区')} · ${amount} token（${share}）`);
 }
 function contextSpans(value: unknown): unknown {
 	if (!Array.isArray(value)) return value;

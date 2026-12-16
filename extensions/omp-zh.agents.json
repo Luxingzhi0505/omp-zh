@@ -140,7 +140,7 @@
  "price varies": "价格浮动",
  "pricing unknown": "价格未知",
  "free per M": "免费",
- "${price} per M": "${price} / 百万词元",
+ "${price} per M": "${price} / 百万 token",
  "${rate}× from ${date}": "自 ${date} 起为 ${rate}×",
  "New agent — describe it and let the architect draft it": "新建智能体：描述用途，由创建助手起草",
  "Create new agent": "创建智能体",
