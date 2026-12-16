@@ -143,6 +143,26 @@ assert.deepEqual(wrapped.applyCompletion([], 0, 0, {}, "/"), {
 const sync = wrapped.trySyncSlashCompletion("/");
 assert.equal(sync.items[0].description, "查看或修改待办", "sync path translated");
 assert.equal(wrapped.getInlineHint([], 0, 0), "参数", "inline hint translated");
+
+let finishSuggestion;
+const delayedProvider = capturedFactory({
+	getSuggestions: () => new Promise(resolve => { finishSuggestion = resolve; }),
+	applyCompletion: () => {},
+});
+const pendingSuggestion = delayedProvider.getSuggestions(["/"], 0, 1);
+const switchNotices = [];
+const switchContext = { ui: { notify: message => switchNotices.push(message) } };
+await registered.options.handler("off", switchContext);
+finishSuggestion({ items: [{ value: "plan", description: "Plan: off" }] });
+assert.equal((await pendingSuggestion).items[0].description, "Plan: off", "pending completion respects switch at delivery");
+assert.equal((await wrapped.getSuggestions(["/"], 0, 1)).items[0].nativeDetail,
+	"Toggle plan mode (agent plans before executing)", "disabled completion remains original");
+assert.equal(wrapped.getInlineHint([], 0, 0), "arguments", "disabled hint remains original");
+await registered.options.handler("", switchContext);
+assert.match(switchNotices.at(-1), /\[omp-zh\] off ·/, "status reports disabled");
+await registered.options.handler("on", switchContext);
+assert.equal((await wrapped.getSuggestions(["/"], 0, 1)).items[0].description, "计划：关", "existing provider resumes localization");
+assert.match(switchNotices.at(-1), /重新打开/, "switch explains existing panel limitation");
 assert.equal(capturedFactory(wrapped), wrapped, "wrapping twice is idempotent");
 const nonProvider = {};
 assert.equal(capturedFactory(nonProvider), nonProvider, "non-provider passes through");

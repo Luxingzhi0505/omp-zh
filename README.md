@@ -69,12 +69,16 @@ macOS / Linux / Git Bash：
 其他子命令：
 
 ```text
+/omp-zh on                     # 启用会话汉化
+/omp-zh off                    # 关闭会话汉化
 /omp-zh test <英文原文>        # 测试命令字典
 /omp-zh settings <英文原文>    # 测试设置字典
 /omp-zh misses                 # 命令未命中数量与文件位置
 /omp-zh settings-misses        # 设置未命中数量与文件位置
 /omp-zh update                 # 立即检查词表更新
 ```
+
+切换后请关闭并重新打开设置或其他面板；已打开的界面不会自动完整重绘。
 
 有补全界面的会话默认每天最多检查一次词表更新。下载成功会提示重启；翻译从下次会话起生效。离线或下载失败时继续使用最近有效词表。设 `OMP_ZH_AUTO_UPDATE=0` 可关闭后台检查，仍可手动运行 `/omp-zh update`。只下载经过审阅的静态词表，不更新扩展代码，也不上传会话内容。
 

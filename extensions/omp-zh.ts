@@ -63,6 +63,7 @@ const LOCALE_URL = "https://raw.githubusercontent.com/Luxingzhi0505/omp-zh/main/
 const CHECK_INTERVAL = 24 * 60 * 60 * 1000;
 const utf8 = new TextDecoder("utf-8", { fatal: true });
 let activeLocale: LocaleUpdate | undefined;
+let localizationEnabled = true;
 type UpdateResult = { kind: "downloaded"; revision: number } | { kind: "unchanged" | "failed" | "skipped" };
 let checkingLocale: Promise<UpdateResult> | undefined;
 
@@ -766,6 +767,7 @@ function mapResult(result: unknown, online = false): unknown {
 	if (typeof result === "object" && result !== null && "then" in result && typeof result.then === "function") {
 		return result.then((next: unknown) => mapResult(next, online));
 	}
+	if (!localizationEnabled) return result;
 	if (typeof result === "object" && result !== null && "items" in result && Array.isArray(result.items)) {
 		let changed = false;
 		const mapped = result.items.map((entry: unknown) => {
@@ -1438,7 +1440,7 @@ function installSettingsPatches(): Promise<void> {
 					patchProtoMethod(mod.Reconciler.prototype, "reconcile", (orig) =>
 						function (this: unknown, ...args: unknown[]) {
 							const frame = orig.apply(this, args) as { ops?: unknown[] };
-							if (!Array.isArray(frame.ops)) return frame;
+							if (!Array.isArray(frame.ops) || !localizationEnabled) return frame;
 							const host = this as NativeReconciler;
 							localizeNativePanels(frame.ops, id => host.resolve?.({ id }));
 							localizePendingNative(frame.ops, id => host.resolve?.({ id }));
@@ -1483,6 +1485,7 @@ function installSettingsPatches(): Promise<void> {
 				const paint = mod.painterFor({ kind: "prefs", props: () => ({}) });
 				if (typeof paint === "function") {
 					mod.definePainter("prefs", (node, cx) => {
+						if (!localizationEnabled) return paint(node, cx);
 						const holder = node as PaintNode;
 						const props = holder.props;
 						if (typeof props !== "function") return paint(node, cx);
@@ -1546,6 +1549,7 @@ export default function ompZh(pi: unknown): void {
 	let applied = 0;
 
 	api.on?.("session_start", (_ev, ctx) => {
+		localizationEnabled = true;
 		loadActiveLocale();
 		void installSettingsPatches();
 		if (ctx?.hasUI === false || typeof ctx?.ui?.addAutocompleteProvider !== "function") return;
@@ -1571,6 +1575,14 @@ export default function ompZh(pi: unknown): void {
 		description: "界面汉化：状态、自检与词表更新",
 		handler: async (args: string, ctx) => {
 			const cmd = String(args ?? "").trim();
+			if (cmd === "on" || cmd === "off") {
+				localizationEnabled = cmd === "on";
+				ctx.ui?.notify?.(
+					`[omp-zh] 汉化已${localizationEnabled ? "开启" : "关闭"}；已打开的界面请关闭后重新打开`,
+					"info",
+				);
+				return;
+			}
 			if (cmd === "update") {
 				if (ctx.hasUI === false || typeof ctx.ui?.notify !== "function") return;
 				const result = await checkLocale(true);
@@ -1612,7 +1624,7 @@ export default function ompZh(pi: unknown): void {
 				return;
 			}
 			ctx.ui?.notify?.(
-				`[omp-zh] on · 命令 ${Object.keys(COMMAND_ZH).length} 条 · 设置 ${settingsCount} 条 · 设置 patch ${settingsPatches.length} 个 · provider 包装 ${applied} 次 · 未命中 ${misses.size} 条 · 设置未命中 ${settingsMisses.size} 条`,
+				`[omp-zh] ${localizationEnabled ? "on" : "off"} · 命令 ${Object.keys(COMMAND_ZH).length} 条 · 设置 ${settingsCount} 条 · 设置 patch ${settingsPatches.length} 个 · provider 包装 ${applied} 次 · 未命中 ${misses.size} 条 · 设置未命中 ${settingsMisses.size} 条`,
 				"info",
 			);
 		},
