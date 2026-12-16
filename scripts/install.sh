@@ -19,6 +19,7 @@ fi
 
 mkdir -p "$dest/omp-zh"
 cp "$src/omp-zh/pending-native.ts" "$dest/omp-zh/pending-native.ts"
+cp "$src/omp-zh/usage.ts" "$dest/omp-zh/usage.ts"
 
 for file in omp-zh.ts omp-zh.{settings,settings-extra,models,agents,agent-activity}.json; do
   cp "$src/$file" "$dest/$file"

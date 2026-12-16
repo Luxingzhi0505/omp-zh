@@ -1,6 +1,29 @@
 import assert from 'node:assert/strict';
 import { localizePendingNative } from '../extensions/omp-zh/pending-native.ts';
 
+const usage = { id: 'usage', k: 'overlay', p: { role: 'omp.overlay.usage', head: 'Usage' }, c: [
+  { id: 'usage/tabs', k: 'tabs', p: { items: [{ id: 'overview', label: 'Overview' }, { id: 'detail', label: 'Details' }] } },
+  { id: 'usage/name', k: 'text', p: { role: 'omp.usage.provider.name', spans: [{ t: 'OpenAI Codex' }] } },
+  { id: 'usage/stats', k: 'text', p: { spans: [{ t: '4 active days · longest streak 3 days' }] } },
+  { id: 'usage/window', k: 'text', p: { spans: [{ t: '5 hours' }, { t: ' left' }] } },
+  { id: 'usage/requests', k: 'text', p: { spans: [{ t: '1.4K requests' }] } },
+  { id: 'usage/reset', k: 'text', p: { spans: [{ t: 'resets in 1h45m' }] } },
+] };
+const usageFrame = [['add', 'usage', 'root', null, usage]];
+localizePendingNative(usageFrame, () => undefined);
+const translatedUsage = usageFrame[0][4];
+assert.equal(translatedUsage.p.head, '用量');
+assert.deepEqual(translatedUsage.c[0].p.items, [{ id: 'overview', label: '概览' }, { id: 'detail', label: '详情' }]);
+assert.deepEqual(translatedUsage.c[1], usage.c[1]);
+assert.equal(translatedUsage.c[2].p.spans[0].t, '活跃 4 天 · 最长连续 3 天');
+assert.equal(translatedUsage.c[3].p.spans[0].t, '5 小时');
+assert.equal(translatedUsage.c[3].p.spans[1].t, ' 剩余');
+assert.equal(translatedUsage.c[4].p.spans[0].t, '1.4K 次请求');
+assert.equal(translatedUsage.c[5].p.spans[0].t, '1h45m 后重置');
+const usageDelta = [['set', 'usage/window', { spans: [{ t: '7 days' }] }]];
+localizePendingNative(usageDelta, () => [{ kind: 'overlay', props: () => usage.p }, { kind: 'text', props: () => usage.c[3].p }]);
+assert.equal(usageDelta[0][2].spans[0].t, '7 天');
+
 const approval = { id: 'approval', k: 'col', p: { role: 'omp.approval' }, c: [
   { id: 'approval/actions', k: 'row', p: { role: 'omp.actions' }, c: [
     { id: 'approval/actions/deny', k: 'button', p: { role: 'omp.btn', text: 'Deny', title: 'Deny this call  esc', actions: { click: 'deny' }, keys: ['esc'] } },

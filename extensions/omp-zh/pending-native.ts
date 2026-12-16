@@ -1,16 +1,21 @@
+import { localizeUsageProps } from './usage.ts';
+
 type Props = Record<string, unknown>;
 type NativeNode = { kind?: string; props?: () => unknown; key?: () => string | undefined };
 type ResolveNativeNode = (id: string) => readonly NativeNode[] | null | undefined;
-type Context = 'approval' | 'console' | 'autocomplete';
+type Context = 'approval' | 'console' | 'autocomplete' | 'context' | 'usage';
 
 const roots = new Set<string>();
 const obj = (value: unknown): Props | undefined =>
 	typeof value === 'object' && value !== null && !Array.isArray(value) ? value as Props : undefined;
 
 function contextFor(props: Props | undefined): Context | undefined {
+	if (props?.role === 'omp.overlay.usage') return 'usage';
 	if (props?.role === 'omp.approval') return 'approval';
 	if (props?.role === 'omp.overlay.console') return 'console';
 	if (props?.role === 'omp.autocomplete') return 'autocomplete';
+	if (props?.role === 'omp.context') return 'context';
+	if (props?.role === 'omp.overlay.report' && Array.isArray(props.head) && obj(props.head[0])?.t === 'Context') return 'context';
 }
 
 const approvalButtons: Record<string, Record<string, string>> = {
@@ -29,10 +34,89 @@ const menuEnglish: Record<string, string> = {
 	'console.show': 'Show console', 'console.kill': 'Force kill',
 };
 
+const contextLabels: Record<string, string> = {
+	'Context': '上下文', 'System Prompt': '系统提示词', 'Instruction Files': '指令文件',
+	'Skills': '技能', 'Built-in Tools': '内置工具', 'Custom Tools': '自定义工具',
+	'User / Developer Messages': '用户 / 开发者消息', 'Assistant Messages': '助手消息',
+	'Assistant Thinking': '助手思考', 'Tool Calls': '工具调用', 'Tool Output': '工具输出',
+	'Auto-Compact Buffer': '自动压缩缓冲区', 'Free Space': '可用空间',
+	'Category totals split Used by estimated share; the entries inside may not add up to them.':
+		'分类总量按估算比例分配已用量；其中各条目的用量之和可能不等于分类总量。',
+	'Close': '关闭', 'Back': '返回',
+};
+function contextText(text: string): string {
+	const exact = contextLabels[text];
+	if (exact) return exact;
+	return text
+		.replace(/^ of (.+) tokens · (.+)$/, ' / $1 词元 · $2')
+		.replace(/^(.+) left before auto-compaction at (.+)$/, '距 $2 自动压缩还剩 $1')
+		.replace(/^Past auto-compaction at (.+)$/, '已超过 $1 自动压缩阈值')
+		.replace(/^(.+) free$/, '剩余 $1')
+		.replace(/^Auto-compaction at (.+) · (.+) tokens$/, '$1 时自动压缩 · $2 词元')
+		.replace(/^Context usage by category$/, '按分类显示上下文用量')
+		.replace(/^(Free space|Autocompact buffer|System Prompt|Instruction Files|Skills|Built-in Tools|Custom Tools|User \/ Developer Messages|Assistant Messages|Assistant Thinking|Tool Calls|Tool Output) · (.+) tokens \((.+)\)$/, (_, label, amount, share) =>
+			`${contextLabels[label] ?? (label === 'Free space' ? '可用空间' : '自动压缩缓冲区')} · ${amount} 词元（${share}）`);
+}
+function contextSpans(value: unknown): unknown {
+	if (!Array.isArray(value)) return value;
+	let changed = false;
+	const spans = value.map(span => {
+		const data = obj(span);
+		if (typeof data?.t !== 'string') return span;
+		const t = contextText(data.t);
+		if (t === data.t) return span;
+		changed = true;
+		return { ...data, t };
+	});
+	return changed ? spans : value;
+}
+
 function localizeProps(props: Props, kind: string | undefined, key: string | undefined, context: Context | undefined, button?: string): Props {
 	let out: Props | undefined;
 	const set = (field: string, value: unknown) => { if (value !== props[field]) (out ??= { ...props })[field] = value; };
 	const role = props.role;
+	if (context === 'usage') return localizeUsageProps(props, kind);
+	if (context === 'context') {
+		if (role === 'omp.overlay.report' && Array.isArray(props.head)) {
+			let head = contextSpans(props.head) as unknown[];
+			const category = obj(head[1]);
+			if (typeof category?.t === 'string' && category.t.startsWith(' · ')) {
+				const translated = contextLabels[category.t.slice(3)];
+				if (translated) {
+					head = head.slice();
+					head[1] = { ...category, t: ` · ${translated}` };
+				}
+			}
+			set('head', head);
+		}
+		if (kind === 'item' && Array.isArray(props.label)) set('label', contextSpans(props.label));
+		if (role === 'omp.context.used' && Array.isArray(props.spans)) set('spans', contextSpans(props.spans));
+		if ((role === 'omp.context.room' || ((kind === 'button' || kind === 'text') && (button === 'close' || button === 'back'))) &&
+			typeof props.text === 'string') set('text', contextText(props.text));
+		if (kind === 'text' && Array.isArray(props.spans) && props.spans.length === 1) {
+			const span = obj(props.spans[0]);
+			if (span?.t === 'Category totals split Used by estimated share; the entries inside may not add up to them.')
+				set('spans', contextSpans(props.spans));
+		}
+		if (kind === 'meter') {
+			for (const field of ['parts', 'marks']) {
+				const values = props[field];
+				if (!Array.isArray(values)) continue;
+				let changed = false;
+				const translated = values.map(value => {
+					const entry = obj(value);
+					const name = field === 'parts' ? 'label' : 'title';
+					if (typeof entry?.[name] !== 'string') return value;
+					const text = contextText(entry[name] as string);
+					if (text === entry[name]) return value;
+					changed = true;
+					return { ...entry, [name]: text };
+				});
+				if (changed) set(field, translated);
+			}
+			if (typeof props.aria === 'string') set('aria', contextText(props.aria));
+		}
+	}
 	if (kind === 'picker' && props.noun === 'devices' &&
 		(props.title === 'Microphone' || props.title === 'Speaker') &&
 		props.subtitle === 'A remote viewer takes both microphone and speaker') {

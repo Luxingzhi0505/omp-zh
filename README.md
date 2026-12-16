@@ -11,7 +11,7 @@
 | `/` 命令菜单描述 | ✅ | 252 条命令 + 动态状态（`Plan: off`、`Loop: on (...)` 等）+ `(bundled)` 来源后缀 |
 | OMP 设置面板 | ✅ | 2696 条设置文案（标签、分组、说明、选项），含 `${...}` 动态模板 |
 | 终端斜杠补全 | ✅ | 只改显示字段，`value` / `label` / 执行逻辑不动 |
-| Tern 原生命令面板 | ✅ | 模型中心、智能体管理、当前会话的子智能体与活动；保留模型 ID、智能体名称和提示词原文 |
+| Tern 原生命令面板 | ✅ | 模型中心、智能体管理、当前会话的子智能体与活动、用量面板；保留模型 ID、智能体名称和提示词原文 |
 | Tern 原生界面 | 部分覆盖 | 审批按钮、设备选择及后台任务等；命令输出和部分终端界面仍保留英文 |
 | Tern 自绘界面 | 不覆盖 | Tern 自己提供的按钮、聊天卡片和状态栏不在本扩展范围 |
 | 模型提示词、工具描述 | ❌ 有意不翻 | 避免影响 agent 行为和 prompt cache |
@@ -30,6 +30,7 @@ extensions/omp-zh.models.json
 extensions/omp-zh.agents.json
 extensions/omp-zh.agent-activity.json
 extensions/omp-zh/pending-native.ts
+extensions/omp-zh/usage.ts
 ```
 
 Windows：

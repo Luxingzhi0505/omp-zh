@@ -1,12 +1,13 @@
 {
   "schema": 1,
-  "revision": 2,
+  "revision": 3,
   "translations": {
     "commands": {
       "Apply held context changes now (tools, MCP, skills, settings); breaks the prompt cache once": "立即应用暂缓的上下文变更（工具、MCP、技能、设置）；会使提示词缓存失效一次",
       "Toggle precise mode (auto-continues when Jev detects cut corners)": "切换精确模式（Jev 检测到敷衍省事时自动继续）"
     },
     "settings": {
+      "JSON object mapping model roles, model selectors (\"provider/model-id\"), or provider wildcards (\"provider/*\") to ordered fallback selectors, e.g. {\"default\":[\"openai/gpt-4o-mini\"],\"google/*\":[\"google-vertex/*\"]}. Model-oriented keys apply whenever that model/provider is active, regardless of role; a \"provider/*\" entry keeps the failing model's id and swaps the provider. An id-prefixed wildcard (\"openrouter/google/*\") re-prefixes the failing model's bare id (google/gemini-x -> openrouter/google/gemini-x) and, used as a key, matches only that provider's ids under the prefix. A fallback entry may carry an explicit thinking suffix (\"provider/model:low\", \":high\", \":max\", \":off\"); a bare entry inherits the failing turn's effort, and \"provider/*\" entries always inherit.": "JSON 对象，将模型角色、模型选择器（\"provider/model-id\"）或服务商通配符（\"provider/*\"）映射到按顺序使用的备用模型列表，例如 {\"default\":[\"openai/gpt-4o-mini\"],\"google/*\":[\"google-vertex/*\"]}。面向模型的键在对应模型或服务商启用时生效，与角色无关；\"provider/*\" 会保留失败模型的 ID，只更换服务商。带模型名前缀的通配符（\"openrouter/google/*\"）会为失败模型的裸 ID 重新加上前缀（如 google/gemini-x → openrouter/google/gemini-x）；用作键时，只匹配该前缀下属于该服务商的 ID。备用项可指定思考强度后缀（如 \"provider/model:low\"、\":high\"、\":max\"、\":off\"）；不带后缀的项继承失败轮次的强度，\"provider/*\" 始终继承。",
       "Cache-read tokens": "缓存读取词元数",
       "Drop exactly what is over; a cache break per new image": "仅移除超出限制的部分；每张新图片都会导致缓存失效",
       "Enabling, disabling or connecting tools and MCP servers reaches the model at once. Each change rewrites the cached prompt prefix, so the next request pays full input price (a prompt cache break). Off holds changes while the cache is warm and tells the model what changed; they apply at the next refresh, compaction, or /refresh. Models whose prompt cache does not expire apply changes immediately either way.": "启用、禁用或连接工具和 MCP 服务器时，变更会立即传达给模型。每次变更都会改写已缓存的提示词前缀，导致下次请求按完整输入价格计费（提示词缓存失效）。关闭后，在缓存有效期间暂缓应用变更，并告知模型哪些内容发生了变化；下次刷新缓存、压缩上下文或执行 /refresh 时再应用。提示词缓存不会过期的模型无论此项如何设置都会立即应用变更。",
