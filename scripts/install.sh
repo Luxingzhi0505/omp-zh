@@ -17,6 +17,9 @@ if [[ -e "$legacy" || -L "$legacy" ]]; then
   fi
 fi
 
+mkdir -p "$dest/omp-zh"
+cp "$src/omp-zh/pending-native.ts" "$dest/omp-zh/pending-native.ts"
+
 for file in omp-zh.ts omp-zh.{settings,settings-extra,models,agents,agent-activity}.json; do
   cp "$src/$file" "$dest/$file"
   echo "installed $file"
