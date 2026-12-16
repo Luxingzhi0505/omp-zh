@@ -20,8 +20,8 @@ jobs:
     if: github.repository == 'Luxingzhi0505/omp-zh' && github.ref_name == github.event.repository.default_branch && github.ref_type == 'branch'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
       - run: npm ci --ignore-scripts
@@ -38,7 +38,7 @@ jobs:
         run: |
           node scripts/audit-ui.mjs --from "$(cat catalog/audited-omp-version.txt)" --to "$TARGET_VERSION" --out "$RUNNER_TEMP/omp-audit"
       - if: steps.version.outputs.target != ''
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: omp-ui-${{ steps.version.outputs.target }}
           path: |
