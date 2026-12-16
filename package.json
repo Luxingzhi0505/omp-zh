@@ -13,7 +13,7 @@
     "node": ">=24"
   },
   "scripts": {
-    "test": "node tests/omp-zh.test.mjs && node tests/audit-ui.test.mjs && node tests/watch-omp.test.mjs"
+    "test": "node tests/omp-zh.test.mjs && node tests/pending-native.test.mjs && node tests/audit-ui.test.mjs && node tests/watch-omp.test.mjs"
   },
   "devDependencies": {
     "tar": "7.5.24",

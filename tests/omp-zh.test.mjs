@@ -120,6 +120,21 @@ assert.equal(annotate.description, "审阅 diff 或文本并附加备注（内�
 assert.equal(unknown.description, "Some unknown string", "miss falls back to English");
 assert.equal(raw, "not-an-object", "non-object passes through");
 
+const modeItems = [
+	{ value: "on", label: "on", description: "Enable this mode" },
+	{ value: "off", label: "off", description: "Disable this mode" },
+	{ value: "clear", label: "clear", description: "Leave the current preset for the configured role models" },
+];
+const modesProvider = capturedFactory({
+	getSuggestions: () => ({ items: modeItems }),
+	applyCompletion: () => undefined,
+});
+assert.deepEqual(modesProvider.getSuggestions().items, [
+	{ value: "on", label: "on", description: "启用此模式" },
+	{ value: "off", label: "off", description: "禁用此模式" },
+	{ value: "clear", label: "clear", description: "退出当前预设，使用配置的角色模型" },
+]);
+
 assert.deepEqual(wrapped.applyCompletion([], 0, 0, {}, "/"), {
 	lines: ["x"],
 	cursorLine: 0,
@@ -234,6 +249,21 @@ assert.equal(wireAgents.c[1].p.text, agentDescriptionZh);
 assert.deepEqual(wireAgents.p.items, [{ ...reviewer, detail: agentDescriptionZh }, customAgent]);
 assert.deepEqual(wireAgentCard.c[0].c[0].p.spans, [{ s: "dim", t: agentDescriptionZh }]);
 assert.match(wireActivity.p.placeholder, /活动/);
+const activityFacts = [["add", "activity-model", "layer", null, {
+	id: "activity-model", k: "picker", p: { noun: "events" }, c: [{
+		id: "activity-model/facts", k: "kv", p: { items: [
+			{ k: "Model", v: [{ t: "fallback → ", s: "warning" }, { t: "openai/gpt-4", s: "mono" },
+				{ t: " (was user/Close)", s: "dim" }] },
+			{ k: "Task", v: [{ t: " (was user/Close)", s: "dim" }] },
+		] },
+	}],
+}]];
+localizeNativePanels(activityFacts, () => undefined);
+assert.deepEqual(activityFacts[0][4].c[0].p.items, [
+	{ k: "模型", v: [{ t: "备用模型 → ", s: "warning" }, { t: "openai/gpt-4", s: "mono" },
+		{ t: "（原为 user/Close）", s: "dim" }] },
+	{ k: "任务", v: [{ t: " (was user/Close)", s: "dim" }] },
+]);
 assert.equal(wireOther, other);
 assert.match(wireQuick.p.placeholder, /搜索模型/);
 assert.deepEqual(ops[1][2], { query: "Close", cursor: 5, actions: [{ id: "close", label: "关闭" }],

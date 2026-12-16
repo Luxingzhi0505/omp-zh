@@ -66,6 +66,7 @@
   "Context ${used} / ${limit}": "上下文 ${used} / ${limit}",
   "fallback → ${model}": "备用模型 → ${model}",
   "fallback → ": "备用模型 → ",
+  " (was ": "（原为 ",
   "fallback →": "备用模型 →",
   "minimal": "极低",
   "low": "低",

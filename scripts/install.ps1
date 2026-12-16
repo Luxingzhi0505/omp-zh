@@ -25,6 +25,9 @@ $files = @(
     "omp-zh.agent-activity.json"
 )
 
+New-Item -ItemType Directory -Force -Path (Join-Path $dest "omp-zh") | Out-Null
+Copy-Item (Join-Path $src "omp-zh/pending-native.ts") (Join-Path $dest "omp-zh/pending-native.ts") -Force
+
 foreach ($file in $files) {
     Copy-Item (Join-Path $src $file) (Join-Path $dest $file) -Force
     Write-Host "installed $file"

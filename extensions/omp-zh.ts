@@ -16,6 +16,7 @@ import { link, unlink, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { localizePendingNative } from "./omp-zh/pending-native.ts";
 
 const LOCALE_SCOPES = ["commands", "settings", "models", "agents", "agent-activity"] as const;
 type LocaleScope = typeof LOCALE_SCOPES[number];
@@ -227,6 +228,9 @@ function loadActiveLocale(): void {
 }
 
 const COMMAND_ZH: Record<string, string> = {
+	"Enable this mode": "启用此模式",
+	"Disable this mode": "禁用此模式",
+	"Leave the current preset for the configured role models": "退出当前预设，使用配置的角色模型",
 	"Show or set sampling overrides for this session (provider support varies)": "查看或设置本次会话的采样参数（支持情况因服务商而异）",
 	"Manage saved and session secrets (list, add, rm)": "管理已保存和本次会话的密钥（列出、添加、删除）",
 	"Show the CPU sampling report: top CPU eaters and worst stalls": "查看 CPU 采样报告：占用最高的任务和最严重的卡顿",
@@ -1242,6 +1246,17 @@ function translatePanelProps(
 				if (activityRow && !((field === "text" || field === "v" || field === "detail") &&
 					PROSE_WORDS.test(value.replace(/["'—–]/g, " ")))) continue;
 				localized = translatePanelParts(value, translate, online);
+			} else if (panel === "agent-activity" && field === "v" && props.k === "Model" && Array.isArray(value)) {
+				localized = mapPanelArray(value, span => {
+					const data = nativeProps(span);
+					if (!data) return span;
+					const previous = data.s === "dim" && typeof data.t === "string" && /^ \(was (.+)\)$/s.exec(data.t);
+					if (previous) {
+						const prefix = translate(" (was ");
+						return prefix === " (was " ? span : { ...data, t: `${prefix}${previous[1]}）` };
+					}
+					return translatePanelProps(data, translate, undefined, undefined, undefined, online);
+				});
 			} else {
 				localized = translatePanelText(value, translate, online);
 			}
@@ -1422,6 +1437,7 @@ function installSettingsPatches(): Promise<void> {
 							if (!Array.isArray(frame.ops)) return frame;
 							const host = this as NativeReconciler;
 							localizeNativePanels(frame.ops, id => host.resolve?.({ id }));
+							localizePendingNative(frame.ops, id => host.resolve?.({ id }));
 							for (const op of frame.ops) {
 								if (!Array.isArray(op)) continue;
 								if (op[0] === "add") {
