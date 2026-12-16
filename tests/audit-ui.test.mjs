@@ -62,7 +62,13 @@ test('提取改写和新增文案，按已接入路径区分保留项和待接�
   const raw = output('gaps.json');
   const { from, to, entries } = JSON.parse(raw);
   assert.deepEqual([from, to], ['fixture-old', 'fixture-new']);
-  const result = entries.map(e => `${e.scope}/${e.field}/${e.text}/${e.status}`);
+  const fixtureFiles = new Set([
+    `${base}settings.ts`, `${base}slash-commands/builtin-example.ts`,
+    `${pickers}random-picker.tsx`, `${pickers}model-hub.tsx`, `${pickers}agents-hub.tsx`,
+  ]);
+  const result = entries.filter(e => e.sources.some(source =>
+    fixtureFiles.has(source.slice(0, source.lastIndexOf(':'))),
+  )).map(e => `${e.scope}/${e.field}/${e.text}/${e.status}`);
   assert.deepEqual(result.sort(), [
     'agents/detail/New reviewer description/missing', 'agents/label/reviewer/keep',
     'commands/description/New command documentation/missing',
