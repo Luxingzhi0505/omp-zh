@@ -135,6 +135,18 @@ assert.deepEqual(modesProvider.getSuggestions().items, [
 	{ value: "clear", label: "clear", description: "退出当前预设，使用配置的角色模型" },
 ]);
 
+const reloadProvider = capturedFactory({
+	getSuggestions: () => ({ items: [
+		{ value: "reload", label: "reload", description: "Reload: nothing held to fold; picks up disk edits" },
+		{ value: "reload-held", label: "reload", description: "Reload: changes held to fold; /reload applies them now" },
+	] }),
+	applyCompletion: () => undefined,
+});
+assert.deepEqual(reloadProvider.getSuggestions().items.map(item => item.description), [
+	"重载：没有需要折叠的内容；读取磁盘上的修改",
+	"重载：有等待折叠的变更；执行 /reload 立即应用",
+]);
+
 assert.deepEqual(wrapped.applyCompletion([], 0, 0, {}, "/"), {
 	lines: ["x"],
 	cursorLine: 0,
