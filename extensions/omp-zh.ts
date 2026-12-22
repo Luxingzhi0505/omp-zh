@@ -550,6 +550,8 @@ const STATE_ZH: Record<string, string> = {
 	recent: "最近",
 	"repeating prompt": "重复提示词",
 	"waiting for next prompt": "等待下一条提示词",
+	"nothing held to fold; picks up disk edits": "没有需要折叠的内容；读取磁盘上的修改",
+	"changes held to fold; /reload applies them now": "有等待折叠的变更；执行 /reload 立即应用",
 };
 
 /** `Plan: off` 这类动态描述的前缀。 */
@@ -562,6 +564,7 @@ const PREFIX_ZH: Record<string, string> = {
 	Fresh: "刷新",
 	Clear: "清空",
 	Compact: "压缩",
+	Reload: "重载",
 	Jobs: "任务",
 	Todos: "待办",
 	Tools: "工具",

@@ -1,9 +1,11 @@
 {
   "schema": 1,
-  "revision": 4,
+  "revision": 5,
   "translations": {
     "commands": {
       "Apply held context changes now (tools, MCP, skills, settings); breaks the prompt cache once": "立即应用暂缓的上下文变更（工具、MCP、技能、设置）；会使提示词缓存失效一次",
+      "Reload everything that reaches the context (prompt files, rules, skills, agents, commands, MCP) and apply it now; breaks the prompt cache once": "重载所有进入上下文的内容（提示词文件、规则、技能、智能体、命令、MCP）并立即生效；会使提示词缓存失效一次",
+      "Start realtime voice mode (Codex or Stencil Cloud)": "启动实时语音模式（Codex 或 Stencil Cloud）",
       "Toggle precise mode (auto-continues when Jev detects cut corners)": "切换精确模式（Jev 检测到敷衍省事时自动继续）"
     },
     "settings": {
