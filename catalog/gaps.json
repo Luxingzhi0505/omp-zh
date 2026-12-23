@@ -1,83 +1,93 @@
 {
-  "from": "19.4.11",
-  "to": "19.7.0",
+  "from": "19.7.0",
+  "to": "19.8.11",
   "entries": [
     {
       "scope": "agent-activity",
       "field": "span",
       "text": " (was {0})",
       "sources": [
-        "pi-coding-agent/src/ui/overlays/pickers/agent-hub.tsx:1059"
+        "pi-coding-agent/src/ui/overlays/pickers/agent-hub.tsx:1059",
+        "pi-coding-agent/src/ui/overlays/pickers/agent-hub.tsx:1063"
       ],
       "status": "needs-hook"
     },
     {
       "scope": "commands",
       "field": "description",
-      "text": "Apply held context changes now (tools, MCP, skills, settings); breaks the prompt cache once",
+      "text": "Also reload every live subagent below this session",
       "sources": [
-        "pi-coding-agent/src/slash-commands/builtin-lifecycle.ts:576"
+        "pi-coding-agent/src/slash-commands/builtin-lifecycle.ts:628"
+      ],
+      "status": "needs-hook"
+    },
+    {
+      "scope": "commands",
+      "field": "description",
+      "text": "Reload everything that reaches the context (prompt files, rules, skills, agents, commands, MCP) and apply it now; breaks the prompt cache once",
+      "sources": [
+        "pi-coding-agent/src/slash-commands/builtin-lifecycle.ts:625"
       ],
       "status": "missing"
     },
     {
       "scope": "commands",
       "field": "description",
-      "text": "Disable this mode",
+      "text": "Reload without breaking the prompt cache; changes apply at the next prompt refresh",
       "sources": [
-        "pi-coding-agent/src/slash-commands/builtin-modes.ts:163"
+        "pi-coding-agent/src/slash-commands/builtin-lifecycle.ts:629"
       ],
       "status": "needs-hook"
     },
     {
       "scope": "commands",
       "field": "description",
-      "text": "Enable this mode",
+      "text": "Start realtime voice mode (Codex or Stencil Cloud)",
       "sources": [
-        "pi-coding-agent/src/slash-commands/builtin-modes.ts:163"
-      ],
-      "status": "needs-hook"
-    },
-    {
-      "scope": "commands",
-      "field": "description",
-      "text": "Leave the current preset for the configured role models",
-      "sources": [
-        "pi-coding-agent/src/slash-commands/builtin-modes.ts:725"
-      ],
-      "status": "needs-hook"
-    },
-    {
-      "scope": "commands",
-      "field": "description",
-      "text": "Toggle precise mode (auto-continues when Jev detects cut corners)",
-      "sources": [
-        "pi-coding-agent/src/slash-commands/builtin-modes.ts:375"
+        "pi-coding-agent/src/slash-commands/builtin-control.ts:147"
       ],
       "status": "missing"
     },
     {
       "scope": "settings",
       "field": "description",
-      "text": "Cache-read tokens",
+      "text": "Base URL of an OpenAI Realtime WebRTC-compatible server (e.g. http://127.0.0.1:8080/v1) used for live voice instead of Codex or Stencil Cloud; empty uses live.provider",
       "sources": [
-        "pi-coding-agent/src/modes/settings.ts:1065"
+        "pi-coding-agent/src/live/settings.ts:169"
       ],
       "status": "missing"
     },
     {
       "scope": "settings",
       "field": "description",
-      "text": "Drop exactly what is over; a cache break per new image",
+      "text": "Choose project or global roles; save the startup preset globally",
       "sources": [
-        "pi-coding-agent/src/modes/settings.ts:398"
+        "pi-coding-agent/src/config/model-settings.ts:187"
       ],
       "status": "missing"
     },
     {
       "scope": "settings",
       "field": "description",
-      "text": "Enabling, disabling or connecting tools and MCP servers reaches the model at once. Each change rewrites the cached prompt prefix, so the next request pays full input price (a prompt cache break). Off holds changes while the cache is warm and tells the model what changed; they apply at the next refresh, compaction, or /refresh. Models whose prompt cache does not expire apply changes immediately either way.",
+      "text": "Codex with an OpenAI Codex login, else Stencil Cloud with a Stencil account",
+      "sources": [
+        "pi-coding-agent/src/live/settings.ts:30"
+      ],
+      "status": "missing"
+    },
+    {
+      "scope": "settings",
+      "field": "description",
+      "text": "Drop exactly what is over; a cache break per new image or recording",
+      "sources": [
+        "pi-coding-agent/src/modes/settings.ts:412"
+      ],
+      "status": "missing"
+    },
+    {
+      "scope": "settings",
+      "field": "description",
+      "text": "Enabling, disabling or connecting tools and MCP servers reaches the model at once. Each change rewrites the cached prompt prefix, so the next request pays full input price (a prompt cache break). Off holds changes while the cache is warm and tells the model what changed; they apply at the next refresh, compaction, or /reload. Models whose prompt cache does not expire apply changes immediately either way.",
       "sources": [
         "pi-coding-agent/src/session/context-settings.ts:86"
       ],
@@ -86,747 +96,423 @@
     {
       "scope": "settings",
       "field": "description",
-      "text": "How long the agent worked",
+      "text": "End a live call whose audio runs on this machine or a Tern viewer after this many minutes without speech or agent work (a muted call still bills by the minute); 0 keeps calls open until you end them",
       "sources": [
-        "pi-coding-agent/src/modes/settings.ts:214"
+        "pi-coding-agent/src/live/settings.ts:223"
       ],
       "status": "missing"
     },
     {
       "scope": "settings",
       "field": "description",
-      "text": "How long this API call took",
+      "text": "Expose each MCP server as an eval global (github.create_issue(...)) instead of top-level tools or tool commands; servers over the namespace threshold get a namespace regardless",
       "sources": [
-        "pi-coding-agent/src/modes/settings.ts:1062"
+        "pi-coding-agent/src/mcp/settings.ts:89"
       ],
       "status": "missing"
     },
     {
       "scope": "settings",
       "field": "description",
-      "text": "Large steps; fewest cache breaks",
+      "text": "For models that write tool calls as text, run edit payloads the model writes as plain text by converting them into edit tool calls. Follows Run Tool Calls Written As Text, and shares its warning",
       "sources": [
-        "pi-coding-agent/src/modes/settings.ts:401"
+        "pi-coding-agent/src/edit/settings.ts:145"
       ],
       "status": "missing"
     },
     {
       "scope": "settings",
       "field": "description",
-      "text": "Let extensions enter and exit plan, vibe, precise, goal, and loop modes via ctx.sessionModes.set(); reading mode state stays available",
+      "text": "GPT-Live through Stencil Cloud, billed to your omp pass",
       "sources": [
-        "pi-coding-agent/src/extensibility/settings.ts:174"
+        "pi-coding-agent/src/live/settings.ts:36"
       ],
       "status": "missing"
     },
     {
       "scope": "settings",
       "field": "description",
-      "text": "Let the model pick one engine from your web search chain per request. A picked engine does not fall back to the rest of the chain.",
+      "text": "GPT-Live through your OpenAI Codex (ChatGPT) login",
       "sources": [
-        "pi-coding-agent/src/session/settings.ts:1618"
+        "pi-coding-agent/src/live/settings.ts:32"
       ],
       "status": "missing"
     },
     {
       "scope": "settings",
       "field": "description",
-      "text": "Level this machine's microphone volume automatically during live calls",
+      "text": "Keep role edits and preset switches in this session without changing config",
       "sources": [
-        "pi-coding-agent/src/live/settings.ts:81"
+        "pi-coding-agent/src/config/model-settings.ts:192"
       ],
       "status": "missing"
     },
     {
       "scope": "settings",
       "field": "description",
-      "text": "Maximum concurrent LLM requests per provider id (for example \"openai\" or \"anthropic\"), shared across local OMP processes with this config root. Omitted providers use their auth rule's cap, if any, and are otherwise unlimited; an entry may lower that cap but never raise it.",
+      "text": "Keep subagents from thinking harder than the session that spawned them: the parent's thinking level caps the child's own level, `effort` hints and later effort changes, also after a revive, and a parent thinking `off` spawns its subagents with thinking off. Disable to let each subagent think at its own configured level. A user's `^model:level` tag is never capped.",
       "sources": [
-        "pi-coding-agent/src/session/settings.ts:253"
+        "pi-coding-agent/src/task/settings.ts:737"
       ],
       "status": "missing"
     },
     {
       "scope": "settings",
       "field": "description",
-      "text": "Maximum reasoning effort allowed for the task tool's per-spawn effort hint or a per-call model. An explicit `:level` is clamped to the highest supported effort at or below this ceiling, and an omitted `:level` inherits the agent's thinking level capped at this value; cold revival re-applies the cap. Unset, `:inherit` and `:off` keep their existing meaning. A per-call model must support an effort at or below this ceiling; even `max` excludes persistent mode.",
+      "text": "Pastes over this many lines skip the large-paste menu and save straight to a local:// file. 0 disables auto-saving.",
       "sources": [
-        "pi-coding-agent/src/task/settings.ts:723"
+        "pi-coding-agent/src/modes/settings.ts:1747"
       ],
       "status": "missing"
     },
     {
       "scope": "settings",
       "field": "description",
-      "text": "Microphone of live voice sessions on this machine, by device id; empty uses the system default",
+      "text": "Preferred fallback order for idle compaction; prefix-free methods (such as shake, smolscan, snapcompact) defer to cold resumption while warm-prefix methods (remote, handoff, soft) run on the idle timer",
       "sources": [
-        "pi-coding-agent/src/live/settings.ts:31"
+        "pi-coding-agent/src/session/context-settings.ts:373"
       ],
       "status": "missing"
     },
     {
       "scope": "settings",
       "field": "description",
-      "text": "Output tokens per second",
+      "text": "Present an MCP server with more than this many tools as one namespace — an eval global and an mcp-<server> bash command — grouping its tools by shared name prefixes (auth_*, cloud_*); 0 disables",
       "sources": [
-        "pi-coding-agent/src/modes/settings.ts:1067"
+        "pi-coding-agent/src/mcp/settings.ts:102"
       ],
       "status": "missing"
     },
     {
       "scope": "settings",
       "field": "description",
-      "text": "Plan, a goal and its budget, a loop and its limit",
+      "text": "Ranker used by Spotlight. For a custom endpoint, set its model ID in spotlight.model.",
       "sources": [
-        "pi-coding-agent/src/modes/settings.ts:200"
+        "pi-coding-agent/src/spotlight/settings.ts:100"
       ],
       "status": "missing"
     },
     {
       "scope": "settings",
       "field": "description",
-      "text": "Prompt and output tokens of every request",
+      "text": "Recover tool calls a model writes as text instead of calling the tool: DeepSeek, Kimi K2 and Qwen-on-Ollama calls, tool calling for models without tool support (see Tool Calling Mode), and edit payloads written in a reply. Warning: this recovery is not sound. A call the model repeats from a file, a web page or an image cannot always be told from one it meant, and may run. Turn it off to have such calls reported as failed instead; only the models above are affected",
       "sources": [
-        "pi-coding-agent/src/modes/settings.ts:1058"
+        "pi-coding-agent/src/session/context-settings.ts:552"
       ],
       "status": "missing"
     },
     {
       "scope": "settings",
       "field": "description",
-      "text": "Prompt to this request (Δ)",
+      "text": "Refresh the last request's prompt-cache entry shortly before it expires (Anthropic max_tokens 0 pre-warm, else a capped replay)",
       "sources": [
-        "pi-coding-agent/src/modes/settings.ts:1061"
+        "pi-coding-agent/src/session/settings.ts:1478"
       ],
       "status": "missing"
     },
     {
       "scope": "settings",
       "field": "description",
-      "text": "Prompt to yield, tool calls included",
+      "text": "Save role models and the startup preset in the active profile config",
       "sources": [
-        "pi-coding-agent/src/modes/settings.ts:1057"
+        "pi-coding-agent/src/config/model-settings.ts:182"
       ],
       "status": "missing"
     },
     {
       "scope": "settings",
       "field": "description",
-      "text": "Prompt tokens, cache writes included",
+      "text": "Seconds a reply may show no progress before a line under it explains what its provider request is doing (waiting, retrying, or receiving no data)",
       "sources": [
-        "pi-coding-agent/src/modes/settings.ts:1063"
+        "pi-coding-agent/src/modes/settings.ts:1128"
       ],
       "status": "missing"
     },
     {
       "scope": "settings",
       "field": "description",
-      "text": "Reasoning depth or mode for thinking-capable models",
+      "text": "Send omp pass and auth-gateway requests over one WebSocket per session, uploading only what changed since the previous request; falls back to HTTP when the server refuses it",
       "sources": [
-        "pi-coding-agent/src/session/settings.ts:291"
+        "pi-coding-agent/src/session/settings.ts:1354"
       ],
       "status": "missing"
     },
     {
       "scope": "settings",
       "field": "description",
-      "text": "Remove the call's own voice from this machine's microphone, so speakers work without headphones",
+      "text": "Service that runs live voice calls; live.endpoint overrides it",
       "sources": [
-        "pi-coding-agent/src/live/settings.ts:57"
+        "pi-coding-agent/src/live/settings.ts:25"
       ],
       "status": "missing"
     },
     {
       "scope": "settings",
       "field": "description",
-      "text": "Select the edit tool variant (sloppy, replace, patch, hashline, or apply_patch); magic takes described changes that a fast model writes; none removes the edit tool and keeps bash enabled",
+      "text": "Serving path for Fireworks and Fireworks Nexus requests. Priority sends `service_tier: \"priority\"` for higher reliability during peak traffic at a higher price; Standard omits it. Fast (`-fast`), Ultrafast, Flex, and router models without a Priority lane ignore this.",
       "sources": [
-        "pi-coding-agent/src/edit/settings.ts:56"
+        "pi-coding-agent/src/session/settings.ts:1197"
       ],
       "status": "missing"
     },
     {
       "scope": "settings",
       "field": "description",
-      "text": "Show usage under assistant replies; Usage Items picks what they hold",
+      "text": "Shape tool output, rank find results, and compact context with Stencil Spotlight, logging each shaped result to the session. Off, nothing calls Spotlight",
       "sources": [
-        "pi-coding-agent/src/modes/settings.ts:1040"
+        "pi-coding-agent/src/spotlight/settings.ts:23"
       ],
       "status": "missing"
     },
     {
       "scope": "settings",
       "field": "description",
-      "text": "Small steps",
+      "text": "Show short live titles of what the model is working on instead of thinking summaries (Claude 4 and later on the Anthropic API; beta, rejected for HIPAA-enabled organizations)",
       "sources": [
-        "pi-coding-agent/src/modes/settings.ts:399"
+        "pi-coding-agent/src/session/settings.ts:369"
       ],
       "status": "missing"
     },
     {
       "scope": "settings",
       "field": "description",
-      "text": "Speaker of live voice sessions on this machine, by device id; empty uses the system default",
+      "text": "Subagents started together on OpenAI GPT-5.6+ let the first one write their shared system prompt to the prompt cache; the others wait for its first output, then read it",
       "sources": [
-        "pi-coding-agent/src/live/settings.ts:44"
+        "pi-coding-agent/src/task/settings.ts:819"
       ],
       "status": "missing"
     },
     {
       "scope": "settings",
       "field": "description",
-      "text": "Stream Gemini 3+ tool-call arguments as they are generated (Vertex AI, Google AI Ultra). Long calls show progress instead of a silent stream, but fail as malformed far more often",
+      "text": "Takes turns; uses this machine's microphone and speaker, never a remote viewer's",
       "sources": [
-        "pi-coding-agent/src/session/settings.ts:1348"
+        "pi-coding-agent/src/live/settings.ts:64"
       ],
       "status": "missing"
     },
     {
       "scope": "settings",
       "field": "description",
-      "text": "Suppress steady background noise in this machine's microphone during live calls",
+      "text": "Vocalize through the configured cloud speech models (openai-speech/xai-tts/xiaomi-tts) in modelRoles.speech and its fallbacks, sending each spoken segment to that endpoint. Off keeps vocalization on local Phonon",
       "sources": [
-        "pi-coding-agent/src/live/settings.ts:69"
+        "pi-coding-agent/src/tts/settings.ts:62"
       ],
       "status": "missing"
     },
     {
       "scope": "settings",
       "field": "description",
-      "text": "The branch and what changed",
+      "text": "Voice model of live calls on Stencil Cloud; Codex and a custom live endpoint use their own",
       "sources": [
-        "pi-coding-agent/src/modes/settings.ts:202"
+        "pi-coding-agent/src/live/settings.ts:54"
       ],
       "status": "missing"
     },
     {
       "scope": "settings",
       "field": "description",
-      "text": "The branch's pull request",
+      "text": "Voice of realtime voice sessions, by id or name; empty uses the voice selected in your ChatGPT account (Stencil Cloud: marin, Grok Voice: eve). Stencil Cloud and a custom live endpoint take other names (set in config); Grok Voice speaks as eve under a name it lacks",
       "sources": [
-        "pi-coding-agent/src/modes/settings.ts:203"
+        "pi-coding-agent/src/live/settings.ts:79"
       ],
       "status": "missing"
     },
     {
       "scope": "settings",
       "field": "description",
-      "text": "Time to first token",
+      "text": "What Enter does while the agent works: steer sends the message to the agent; aside answers it right away in the agent's voice, from one side conversation per run, and steers the agent only with requests it must act on",
       "sources": [
-        "pi-coding-agent/src/modes/settings.ts:1066"
+        "pi-coding-agent/src/modes/settings.ts:1277"
       ],
       "status": "missing"
     },
     {
       "scope": "settings",
       "field": "description",
-      "text": "Turn items draw one line under the answer that ends a turn; request items draw a row under each request",
+      "text": "When /btw gets an actionable request, correction, or preference for the main session, offer a drafted steer in <inject> tags to send with a click or Alt+I (app.btw.inject)",
       "sources": [
-        "pi-coding-agent/src/modes/settings.ts:1054"
+        "pi-coding-agent/src/modes/settings.ts:1263"
       ],
       "status": "missing"
     },
     {
       "scope": "settings",
       "field": "description",
-      "text": "Viewers of a streamed session",
+      "text": "When a conversation holds more images, image bytes or decoded audio than the provider accepts, drop the oldest ones in steps of this percent of the limit. Larger steps drop more at once but rewrite the cached prompt less often; 0 drops exactly what is over, which breaks the prompt cache on every new image or recording past the limit.",
       "sources": [
-        "pi-coding-agent/src/modes/settings.ts:218"
+        "pi-coding-agent/src/modes/settings.ts:407"
       ],
       "status": "missing"
     },
     {
       "scope": "settings",
       "field": "description",
-      "text": "Voice of realtime voice sessions, by id or name; empty uses the voice selected in your ChatGPT account. A custom live endpoint may take other names (set in config)",
+      "text": "When a paste reaches this many lines, offer a menu to wrap it in a code block, wrap it in XML tags, or save it to a file. 0 disables the menu (large pastes still collapse to a chip); pastes over paste.autoFileThreshold lines skip the menu and save to a local:// file.",
       "sources": [
-        "pi-coding-agent/src/live/settings.ts:18"
+        "pi-coding-agent/src/modes/settings.ts:1727"
       ],
       "status": "missing"
     },
     {
       "scope": "settings",
       "field": "description",
-      "text": "What extensions report, as one item",
+      "text": "Where model role edits apply and whether preset switches change the startup preset",
       "sources": [
-        "pi-coding-agent/src/modes/settings.ts:216"
-      ],
-      "status": "missing"
-    },
-    {
-      "scope": "settings",
-      "field": "description",
-      "text": "What the native composer bar (Tern's) shows beside the model, effort and Send. The folder, branch and pull request keep their place before the rest and the cost its place after them; the rest show left to right in this order, and when the bar is too narrow, the last ones go first",
-      "sources": [
-        "pi-coding-agent/src/modes/settings.ts:198"
-      ],
-      "status": "missing"
-    },
-    {
-      "scope": "settings",
-      "field": "description",
-      "text": "What the session spent",
-      "sources": [
-        "pi-coding-agent/src/modes/settings.ts:204"
-      ],
-      "status": "missing"
-    },
-    {
-      "scope": "settings",
-      "field": "description",
-      "text": "What this API call cost",
-      "sources": [
-        "pi-coding-agent/src/modes/settings.ts:1068"
-      ],
-      "status": "missing"
-    },
-    {
-      "scope": "settings",
-      "field": "description",
-      "text": "When Claude refuses a request, save the request and the reply streamed before the refusal to ~/.omp/logs/http-400-requests/ (kept 7 days, 64 MB total); the error names the file",
-      "sources": [
-        "pi-coding-agent/src/session/settings.ts:1091"
-      ],
-      "status": "missing"
-    },
-    {
-      "scope": "settings",
-      "field": "description",
-      "text": "When a conversation holds more images (or image bytes) than the provider accepts, drop the oldest ones in steps of this percent of the limit. Larger steps drop more at once but rewrite the cached prompt less often; 0 drops exactly what is over, which breaks the prompt cache on every new image past the limit.",
-      "sources": [
-        "pi-coding-agent/src/modes/settings.ts:396"
-      ],
-      "status": "missing"
-    },
-    {
-      "scope": "settings",
-      "field": "description",
-      "text": "When the request finished",
-      "sources": [
-        "pi-coding-agent/src/modes/settings.ts:1060"
-      ],
-      "status": "missing"
-    },
-    {
-      "scope": "settings",
-      "field": "description",
-      "text": "Where the session works; click to move it",
-      "sources": [
-        "pi-coding-agent/src/modes/settings.ts:201"
-      ],
-      "status": "missing"
-    },
-    {
-      "scope": "settings",
-      "field": "description",
-      "text": "Where you are when off the latest turn",
-      "sources": [
-        "pi-coding-agent/src/modes/settings.ts:206"
-      ],
-      "status": "missing"
-    },
-    {
-      "scope": "settings",
-      "field": "description",
-      "text": "Whether the next message reads from cache",
-      "sources": [
-        "pi-coding-agent/src/modes/settings.ts:207"
-      ],
-      "status": "missing"
-    },
-    {
-      "scope": "settings",
-      "field": "description",
-      "text": "Who shares the session",
-      "sources": [
-        "pi-coding-agent/src/modes/settings.ts:217"
-      ],
-      "status": "missing"
-    },
-    {
-      "scope": "settings",
-      "field": "description",
-      "text": "Your subscription's limits",
-      "sources": [
-        "pi-coding-agent/src/modes/settings.ts:205"
+        "pi-coding-agent/src/config/model-settings.ts:177"
       ],
       "status": "missing"
     },
     {
       "scope": "settings",
       "field": "label",
-      "text": "Apply Tool Changes Immediately",
+      "text": "Auto-file Large Pastes",
       "sources": [
-        "pi-coding-agent/src/session/context-settings.ts:84"
+        "pi-coding-agent/src/modes/settings.ts:1745"
       ],
       "status": "missing"
     },
     {
       "scope": "settings",
       "field": "label",
-      "text": "Cache hit rate",
+      "text": "Cap Subagent Effort at Parent",
       "sources": [
-        "pi-coding-agent/src/modes/settings.ts:208"
+        "pi-coding-agent/src/task/settings.ts:735"
       ],
       "status": "missing"
     },
     {
       "scope": "settings",
       "field": "label",
-      "text": "Cache reads",
+      "text": "Codex",
       "sources": [
-        "pi-coding-agent/src/modes/settings.ts:209"
+        "pi-coding-agent/src/live/settings.ts:32"
       ],
       "status": "missing"
     },
     {
       "scope": "settings",
       "field": "label",
-      "text": "Cache writes",
+      "text": "Delta Tunnel",
       "sources": [
-        "pi-coding-agent/src/modes/settings.ts:210"
+        "pi-coding-agent/src/session/settings.ts:1352"
       ],
       "status": "missing"
     },
     {
       "scope": "settings",
       "field": "label",
-      "text": "Clock",
+      "text": "Image and Audio Eviction Step",
       "sources": [
-        "pi-coding-agent/src/modes/settings.ts:215"
+        "pi-coding-agent/src/modes/settings.ts:405"
       ],
       "status": "missing"
     },
     {
       "scope": "settings",
       "field": "label",
-      "text": "Composer Bar",
+      "text": "Live Idle Stop",
       "sources": [
-        "pi-coding-agent/src/modes/settings.ts:196"
+        "pi-coding-agent/src/live/settings.ts:221"
       ],
       "status": "missing"
     },
     {
       "scope": "settings",
       "field": "label",
-      "text": "Cost",
+      "text": "Live Model",
       "sources": [
-        "pi-coding-agent/src/modes/settings.ts:204"
+        "pi-coding-agent/src/live/settings.ts:53"
       ],
       "status": "missing"
     },
     {
       "scope": "settings",
       "field": "label",
-      "text": "Extension status",
+      "text": "Live Provider",
       "sources": [
-        "pi-coding-agent/src/modes/settings.ts:216"
+        "pi-coding-agent/src/live/settings.ts:24"
       ],
       "status": "missing"
     },
     {
       "scope": "settings",
       "field": "label",
-      "text": "Folder",
+      "text": "MCP Namespace Threshold",
       "sources": [
-        "pi-coding-agent/src/modes/settings.ts:201"
+        "pi-coding-agent/src/mcp/settings.ts:100"
       ],
       "status": "missing"
     },
     {
       "scope": "settings",
       "field": "label",
-      "text": "Gemini Streamed Tool Arguments",
+      "text": "Request Status Delay",
       "sources": [
-        "pi-coding-agent/src/session/settings.ts:1346"
+        "pi-coding-agent/src/modes/settings.ts:1126"
       ],
       "status": "missing"
     },
     {
       "scope": "settings",
       "field": "label",
-      "text": "Image Eviction Step",
+      "text": "Run Tool Calls Written As Text",
       "sources": [
-        "pi-coding-agent/src/modes/settings.ts:394"
+        "pi-coding-agent/src/session/context-settings.ts:550"
       ],
       "status": "missing"
     },
     {
       "scope": "settings",
       "field": "label",
-      "text": "Input tokens",
+      "text": "Session only",
       "sources": [
-        "pi-coding-agent/src/modes/settings.ts:212"
+        "pi-coding-agent/src/config/model-settings.ts:191"
       ],
       "status": "missing"
     },
     {
       "scope": "settings",
       "field": "label",
-      "text": "Live Auto Gain",
+      "text": "Share Subagent Prompt Cache Head",
       "sources": [
-        "pi-coding-agent/src/live/settings.ts:80"
+        "pi-coding-agent/src/task/settings.ts:817"
       ],
       "status": "missing"
     },
     {
       "scope": "settings",
       "field": "label",
-      "text": "Live Echo Cancellation",
+      "text": "Spotlight Model",
       "sources": [
-        "pi-coding-agent/src/live/settings.ts:56"
+        "pi-coding-agent/src/spotlight/settings.ts:99"
       ],
       "status": "missing"
     },
     {
       "scope": "settings",
       "field": "label",
-      "text": "Live Microphone",
+      "text": "Steering Target",
       "sources": [
-        "pi-coding-agent/src/live/settings.ts:30"
+        "pi-coding-agent/src/modes/settings.ts:1275"
       ],
       "status": "missing"
     },
     {
       "scope": "settings",
       "field": "label",
-      "text": "Live Noise Suppression",
+      "text": "Stencil Cloud",
       "sources": [
-        "pi-coding-agent/src/live/settings.ts:68"
+        "pi-coding-agent/src/live/settings.ts:35"
       ],
       "status": "missing"
     },
     {
       "scope": "settings",
       "field": "label",
-      "text": "Live Speaker",
+      "text": "Thinking titles instead of summaries",
       "sources": [
-        "pi-coding-agent/src/live/settings.ts:43"
-      ],
-      "status": "missing"
-    },
-    {
-      "scope": "settings",
-      "field": "label",
-      "text": "Mode",
-      "sources": [
-        "pi-coding-agent/src/modes/settings.ts:200"
-      ],
-      "status": "missing"
-    },
-    {
-      "scope": "settings",
-      "field": "label",
-      "text": "Model Picks Search Engine",
-      "sources": [
-        "pi-coding-agent/src/session/settings.ts:1616"
-      ],
-      "status": "missing"
-    },
-    {
-      "scope": "settings",
-      "field": "label",
-      "text": "Output tokens",
-      "sources": [
-        "pi-coding-agent/src/modes/settings.ts:213"
-      ],
-      "status": "missing"
-    },
-    {
-      "scope": "settings",
-      "field": "label",
-      "text": "Plan usage",
-      "sources": [
-        "pi-coding-agent/src/modes/settings.ts:205"
-      ],
-      "status": "missing"
-    },
-    {
-      "scope": "settings",
-      "field": "label",
-      "text": "Prompt cache",
-      "sources": [
-        "pi-coding-agent/src/modes/settings.ts:207"
-      ],
-      "status": "missing"
-    },
-    {
-      "scope": "settings",
-      "field": "label",
-      "text": "Pull request",
-      "sources": [
-        "pi-coding-agent/src/modes/settings.ts:203"
-      ],
-      "status": "missing"
-    },
-    {
-      "scope": "settings",
-      "field": "label",
-      "text": "Request TTFT",
-      "sources": [
-        "pi-coding-agent/src/modes/settings.ts:1066"
-      ],
-      "status": "missing"
-    },
-    {
-      "scope": "settings",
-      "field": "label",
-      "text": "Request cache",
-      "sources": [
-        "pi-coding-agent/src/modes/settings.ts:1065"
-      ],
-      "status": "missing"
-    },
-    {
-      "scope": "settings",
-      "field": "label",
-      "text": "Request cost",
-      "sources": [
-        "pi-coding-agent/src/modes/settings.ts:1068"
-      ],
-      "status": "missing"
-    },
-    {
-      "scope": "settings",
-      "field": "label",
-      "text": "Request delta",
-      "sources": [
-        "pi-coding-agent/src/modes/settings.ts:1061"
-      ],
-      "status": "missing"
-    },
-    {
-      "scope": "settings",
-      "field": "label",
-      "text": "Request duration",
-      "sources": [
-        "pi-coding-agent/src/modes/settings.ts:1062"
-      ],
-      "status": "missing"
-    },
-    {
-      "scope": "settings",
-      "field": "label",
-      "text": "Request input",
-      "sources": [
-        "pi-coding-agent/src/modes/settings.ts:1063"
-      ],
-      "status": "missing"
-    },
-    {
-      "scope": "settings",
-      "field": "label",
-      "text": "Request output",
-      "sources": [
-        "pi-coding-agent/src/modes/settings.ts:1064"
-      ],
-      "status": "missing"
-    },
-    {
-      "scope": "settings",
-      "field": "label",
-      "text": "Request speed",
-      "sources": [
-        "pi-coding-agent/src/modes/settings.ts:1067"
-      ],
-      "status": "missing"
-    },
-    {
-      "scope": "settings",
-      "field": "label",
-      "text": "Request time",
-      "sources": [
-        "pi-coding-agent/src/modes/settings.ts:1060"
-      ],
-      "status": "missing"
-    },
-    {
-      "scope": "settings",
-      "field": "label",
-      "text": "Save Refused Requests",
-      "sources": [
-        "pi-coding-agent/src/session/settings.ts:1089"
-      ],
-      "status": "missing"
-    },
-    {
-      "scope": "settings",
-      "field": "label",
-      "text": "Session ID",
-      "sources": [
-        "pi-coding-agent/src/modes/settings.ts:220"
-      ],
-      "status": "missing"
-    },
-    {
-      "scope": "settings",
-      "field": "label",
-      "text": "Session tree",
-      "sources": [
-        "pi-coding-agent/src/modes/settings.ts:206"
-      ],
-      "status": "missing"
-    },
-    {
-      "scope": "settings",
-      "field": "label",
-      "text": "Time spent",
-      "sources": [
-        "pi-coding-agent/src/modes/settings.ts:214"
-      ],
-      "status": "missing"
-    },
-    {
-      "scope": "settings",
-      "field": "label",
-      "text": "Tokens",
-      "sources": [
-        "pi-coding-agent/src/modes/settings.ts:211"
-      ],
-      "status": "missing"
-    },
-    {
-      "scope": "settings",
-      "field": "label",
-      "text": "Turn cost",
-      "sources": [
-        "pi-coding-agent/src/modes/settings.ts:1059"
-      ],
-      "status": "missing"
-    },
-    {
-      "scope": "settings",
-      "field": "label",
-      "text": "Turn time",
-      "sources": [
-        "pi-coding-agent/src/modes/settings.ts:1057"
-      ],
-      "status": "missing"
-    },
-    {
-      "scope": "settings",
-      "field": "label",
-      "text": "Turn tokens",
-      "sources": [
-        "pi-coding-agent/src/modes/settings.ts:1058"
-      ],
-      "status": "missing"
-    },
-    {
-      "scope": "settings",
-      "field": "label",
-      "text": "Usage Items",
-      "sources": [
-        "pi-coding-agent/src/modes/settings.ts:1052"
-      ],
-      "status": "missing"
-    },
-    {
-      "scope": "settings",
-      "field": "label",
-      "text": "Usage Lines",
-      "sources": [
-        "pi-coding-agent/src/modes/settings.ts:1039"
+        "pi-coding-agent/src/session/settings.ts:367"
       ],
       "status": "missing"
     },
@@ -862,7 +548,8 @@
       "field": "empty",
       "text": "No items",
       "sources": [
-        "pi-coding-agent/src/ui/composer/completion-popup.tsx:51"
+        "pi-coding-agent/src/ui/composer/completion-popup.tsx:51",
+        "pi-coding-agent/src/ui/composer/completion-popup.tsx:52"
       ],
       "status": "needs-hook"
     },
@@ -871,6 +558,7 @@
       "field": "empty",
       "text": "No matching options",
       "sources": [
+        "pi-coding-agent/src/ui/overlays/pickers/hook-selector.tsx:362",
         "pi-coding-agent/src/ui/overlays/pickers/hook-selector.tsx:448"
       ],
       "status": "needs-hook"
@@ -880,7 +568,8 @@
       "field": "empty",
       "text": "No microphones",
       "sources": [
-        "pi-coding-agent/src/ui/apps/live-visualizer/device-picker.tsx:29"
+        "pi-coding-agent/src/ui/apps/live-visualizer/device-picker.tsx:29",
+        "pi-coding-agent/src/ui/apps/live-visualizer/device-picker.tsx:30"
       ],
       "status": "needs-hook"
     },
@@ -889,7 +578,8 @@
       "field": "empty",
       "text": "No speakers",
       "sources": [
-        "pi-coding-agent/src/ui/apps/live-visualizer/device-picker.tsx:29"
+        "pi-coding-agent/src/ui/apps/live-visualizer/device-picker.tsx:29",
+        "pi-coding-agent/src/ui/apps/live-visualizer/device-picker.tsx:30"
       ],
       "status": "needs-hook"
     },
@@ -969,6 +659,15 @@
     {
       "scope": "unrouted",
       "field": "label",
+      "text": "Send as steer",
+      "sources": [
+        "pi-coding-agent/src/ui/overlays/panels/btw-history-panel.tsx:261"
+      ],
+      "status": "needs-hook"
+    },
+    {
+      "scope": "unrouted",
+      "field": "label",
       "text": "Show all",
       "sources": [
         "pi-coding-agent/src/ui/overlays/panels/approval-dialog.tsx:403"
@@ -1005,6 +704,15 @@
     {
       "scope": "unrouted",
       "field": "label",
+      "text": "Switch model",
+      "sources": [
+        "pi-coding-agent/src/ui/dock/tray.tsx:296"
+      ],
+      "status": "needs-hook"
+    },
+    {
+      "scope": "unrouted",
+      "field": "label",
       "text": "shared context",
       "sources": [
         "pi-coding-agent/src/ui/transcript/messages/summaries.tsx:183"
@@ -1013,9 +721,19 @@
     },
     {
       "scope": "unrouted",
+      "field": "label",
+      "text": "to steer",
+      "sources": [
+        "pi-coding-agent/src/ui/overlays/panels/btw-panel.tsx:111"
+      ],
+      "status": "needs-hook"
+    },
+    {
+      "scope": "unrouted",
       "field": "message",
       "text": "Usage: /modelpreset [list | save <name> | switch <name> | clear | delete <name>]",
       "sources": [
+        "pi-coding-agent/src/slash-commands/builtin-modes.ts:1003",
         "pi-coding-agent/src/slash-commands/builtin-modes.ts:912"
       ],
       "status": "needs-hook"
@@ -1025,7 +743,8 @@
       "field": "message",
       "text": "Usage: /modelpreset clear",
       "sources": [
-        "pi-coding-agent/src/slash-commands/builtin-modes.ts:901"
+        "pi-coding-agent/src/slash-commands/builtin-modes.ts:901",
+        "pi-coding-agent/src/slash-commands/builtin-modes.ts:992"
       ],
       "status": "needs-hook"
     },
@@ -1043,7 +762,8 @@
       "field": "showStatus",
       "text": "/{0} is host-only during a collab session",
       "sources": [
-        "pi-coding-agent/src/slash-commands/builtin-registry.ts:235"
+        "pi-coding-agent/src/slash-commands/builtin-registry.ts:235",
+        "pi-coding-agent/src/slash-commands/builtin-registry.ts:240"
       ],
       "status": "needs-hook"
     },
@@ -1052,7 +772,8 @@
       "field": "showStatus",
       "text": "{0} queued for when the agent yields",
       "sources": [
-        "pi-coding-agent/src/slash-commands/builtin-lifecycle.ts:167"
+        "pi-coding-agent/src/slash-commands/builtin-lifecycle.ts:167",
+        "pi-coding-agent/src/slash-commands/builtin-lifecycle.ts:170"
       ],
       "status": "needs-hook"
     },
@@ -1088,7 +809,8 @@
       "field": "subtitle",
       "text": "A remote viewer takes both microphone and speaker",
       "sources": [
-        "pi-coding-agent/src/ui/apps/live-visualizer/device-picker.tsx:30"
+        "pi-coding-agent/src/ui/apps/live-visualizer/device-picker.tsx:30",
+        "pi-coding-agent/src/ui/apps/live-visualizer/device-picker.tsx:31"
       ],
       "status": "needs-hook"
     },
@@ -1104,9 +826,46 @@
     {
       "scope": "unrouted",
       "field": "t",
+      "text": "Failed",
+      "sources": [
+        "pi-coding-agent/src/ui/overlays/panels/btw-note.tsx:38",
+        "pi-coding-agent/src/ui/transcript/btw-aside.tsx:301"
+      ],
+      "status": "needs-hook"
+    },
+    {
+      "scope": "unrouted",
+      "field": "t",
       "text": "Keys go to the program",
       "sources": [
         "pi-coding-agent/src/ui/overlays/panels/pty-console.tsx:284"
+      ],
+      "status": "needs-hook"
+    },
+    {
+      "scope": "unrouted",
+      "field": "t",
+      "text": "Not passed to the agent",
+      "sources": [
+        "pi-coding-agent/src/ui/transcript/btw-aside.tsx:218"
+      ],
+      "status": "needs-hook"
+    },
+    {
+      "scope": "unrouted",
+      "field": "t",
+      "text": "Passed to the agent",
+      "sources": [
+        "pi-coding-agent/src/ui/transcript/btw-aside.tsx:217"
+      ],
+      "status": "needs-hook"
+    },
+    {
+      "scope": "unrouted",
+      "field": "t",
+      "text": "Passing to the agent…",
+      "sources": [
+        "pi-coding-agent/src/ui/transcript/btw-aside.tsx:216"
       ],
       "status": "needs-hook"
     },
@@ -1140,6 +899,33 @@
     {
       "scope": "unrouted",
       "field": "t",
+      "text": "Steer ready",
+      "sources": [
+        "pi-coding-agent/src/ui/overlays/panels/btw-note.tsx:126"
+      ],
+      "status": "needs-hook"
+    },
+    {
+      "scope": "unrouted",
+      "field": "t",
+      "text": "Thinking…",
+      "sources": [
+        "pi-coding-agent/src/ui/transcript/messages/assistant-message.tsx:885"
+      ],
+      "status": "needs-hook"
+    },
+    {
+      "scope": "unrouted",
+      "field": "t",
+      "text": "Your next message goes to this side chat",
+      "sources": [
+        "pi-coding-agent/src/ui/overlays/panels/btw-note.tsx:195"
+      ],
+      "status": "needs-hook"
+    },
+    {
+      "scope": "unrouted",
+      "field": "t",
       "text": "[model preset: none]",
       "sources": [
         "pi-coding-agent/src/ui/overlays/pickers/tree-selector.tsx:222"
@@ -1161,6 +947,15 @@
       "text": "[{0}: {1}k tokens]",
       "sources": [
         "pi-coding-agent/src/ui/overlays/pickers/tree-selector.tsx:209"
+      ],
+      "status": "needs-hook"
+    },
+    {
+      "scope": "unrouted",
+      "field": "t",
+      "text": "btw → main",
+      "sources": [
+        "pi-coding-agent/src/ui/transcript/btw-aside.tsx:232"
       ],
       "status": "needs-hook"
     },
@@ -1224,6 +1019,7 @@
       "field": "title",
       "text": "Background jobs",
       "sources": [
+        "pi-coding-agent/src/ui/overlays/pickers/jobs-panel.tsx:357",
         "pi-coding-agent/src/ui/overlays/pickers/jobs-panel.tsx:410"
       ],
       "status": "needs-hook"
@@ -1235,6 +1031,24 @@
       "sources": [
         "pi-coding-agent/src/ui/overlays/panels/approval-dialog.tsx:491",
         "pi-coding-agent/src/ui/overlays/panels/approval-dialog.tsx:562"
+      ],
+      "status": "needs-hook"
+    },
+    {
+      "scope": "unrouted",
+      "field": "title",
+      "text": "Double-click to edit",
+      "sources": [
+        "pi-coding-agent/src/ui/composer/chips.tsx:234"
+      ],
+      "status": "needs-hook"
+    },
+    {
+      "scope": "unrouted",
+      "field": "title",
+      "text": "Edit in editor",
+      "sources": [
+        "pi-coding-agent/src/ui/composer/chips.tsx:222"
       ],
       "status": "needs-hook"
     },
@@ -1261,7 +1075,8 @@
       "field": "title",
       "text": "Messaging tangent {0} · back to Main  {1}",
       "sources": [
-        "pi-coding-agent/src/ui/composer/composer.tsx:3108"
+        "pi-coding-agent/src/ui/composer/composer.tsx:3108",
+        "pi-coding-agent/src/ui/composer/composer.tsx:3188"
       ],
       "status": "needs-hook"
     },
@@ -1271,7 +1086,26 @@
       "text": "Microphone",
       "sources": [
         "pi-coding-agent/src/ui/apps/live-visualizer/device-picker.tsx:24",
-        "pi-coding-agent/src/ui/apps/live-visualizer/device-picker.tsx:31"
+        "pi-coding-agent/src/ui/apps/live-visualizer/device-picker.tsx:31",
+        "pi-coding-agent/src/ui/apps/live-visualizer/device-picker.tsx:32"
+      ],
+      "status": "needs-hook"
+    },
+    {
+      "scope": "unrouted",
+      "field": "title",
+      "text": "Minimize; the program keeps running",
+      "sources": [
+        "pi-coding-agent/src/ui/overlays/panels/pty-console.tsx:287"
+      ],
+      "status": "needs-hook"
+    },
+    {
+      "scope": "unrouted",
+      "field": "title",
+      "text": "Minimize{0}",
+      "sources": [
+        "pi-coding-agent/src/ui/transcript/btw-aside.tsx:169"
       ],
       "status": "needs-hook"
     },
@@ -1296,10 +1130,39 @@
     {
       "scope": "unrouted",
       "field": "title",
+      "text": "Show this {0}{1}",
+      "sources": [
+        "pi-coding-agent/src/ui/transcript/btw-aside.tsx:198"
+      ],
+      "status": "needs-hook"
+    },
+    {
+      "scope": "unrouted",
+      "field": "title",
       "text": "Speaker",
       "sources": [
         "pi-coding-agent/src/ui/apps/live-visualizer/device-picker.tsx:24",
-        "pi-coding-agent/src/ui/apps/live-visualizer/device-picker.tsx:31"
+        "pi-coding-agent/src/ui/apps/live-visualizer/device-picker.tsx:31",
+        "pi-coding-agent/src/ui/apps/live-visualizer/device-picker.tsx:32"
+      ],
+      "status": "needs-hook"
+    },
+    {
+      "scope": "unrouted",
+      "field": "title",
+      "text": "Switch voice model  {0}",
+      "sources": [
+        "pi-coding-agent/src/ui/apps/live-visualizer/live-visualizer.tsx:136"
+      ],
+      "status": "needs-hook"
+    },
+    {
+      "scope": "unrouted",
+      "field": "title",
+      "text": "Voice model",
+      "sources": [
+        "pi-coding-agent/src/ui/apps/live-visualizer/model-picker.tsx:20",
+        "pi-coding-agent/src/ui/apps/live-visualizer/model-picker.tsx:26"
       ],
       "status": "needs-hook"
     },
@@ -1317,6 +1180,7 @@
       "field": "title",
       "text": "{0} this call  {1}",
       "sources": [
+        "pi-coding-agent/src/ui/overlays/panels/approval-dialog.tsx:405",
         "pi-coding-agent/src/ui/overlays/panels/approval-dialog.tsx:555"
       ],
       "status": "needs-hook"
